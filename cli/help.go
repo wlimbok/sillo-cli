@@ -1,0 +1,78 @@
+package cli
+
+import "fmt"
+
+type helpItem struct {
+	label string
+	zh    string
+	en    string
+}
+
+func helpText(command string) string {
+	switch command {
+	case "run":
+		return formatHelp("sillo run <graph> [--config <path>] [--no-persist [true|false]] [--thread-id <id>] [--checkpoint-id <id>] [--input <json>] [--mails <json>] [--resume-input <json>] [--resume-mails <json>] [--meta <json>] [--slot <json>] [--execution-policy <json>] [--checkpoint-policy <json>]", []helpItem{
+			{"<graph>", "图文件。确定图目录和图内容。", "Graph file. Selects the graph directory and the graph."},
+			{"--config <path>", "这一次的 Launch 配置。不传时，图目录有 config.json 就用它，没有则是 {}。传了就按发出命令时的工作目录打开。", "Launch config for this run. When omitted, use config.json in the graph directory if it exists, otherwise {}. When passed, open it from the working directory where the command was issued."},
+			{"--no-persist [true|false]", "这一次是否完全不持久化。不带值就是 true。不改 setting.json。", "Whether this run skips persistence. With no value, it is true. It does not change setting.json."},
+			{"--thread-id <id>", "覆盖这一次的 threadId。没写就空着传给 Launch，不用图 id。", "Overrides threadId for this run. When omitted, Launch receives it empty. The graph id is not used."},
+			{"--checkpoint-id <id>", "覆盖这一次的 checkpointId。没写就空着传入。", "Overrides checkpointId for this run. When omitted, it is passed empty."},
+			{"--input <json>", "覆盖这一次的 input。", "Overrides input for this run."},
+			{"--mails <json>", "覆盖这一次的 mails。", "Overrides mails for this run."},
+			{"--resume-input <json>", "覆盖这一次的 resumeInput。", "Overrides resumeInput for this run."},
+			{"--resume-mails <json>", "覆盖这一次的 resumeMails。", "Overrides resumeMails for this run."},
+			{"--meta <json>", "覆盖这一次的 meta。", "Overrides meta for this run."},
+			{"--slot <json>", "覆盖这一次的 slot。JSON 对象，原样放进 Launch 的 Slot。", "Overrides slot for this run. A JSON object passed through to Launch Slot."},
+			{"--execution-policy <json>", "覆盖这一次的 executionPolicy。", "Overrides executionPolicy for this run."},
+			{"--checkpoint-policy <json>", "覆盖这一次的 checkpointPolicy。", "Overrides checkpointPolicy for this run."},
+		})
+	case "post":
+		return formatHelp("sillo post <graph> [--run <runId>] --target <target> --mails <json> [--run-id <runId>]", []helpItem{
+			{"<graph>", "图文件。确定图目录，并看出当前有几个还活着的进程。", "Graph file. Selects the graph directory and which processes are live."},
+			{"--run <runId>", "进程的 RunId，来自事件 meta 的 _run_id。不写时，只有一个活进程就用它，没有或多个就报错。", "Process RunId, from the event meta _run_id. When omitted, use the only live process. If there are none or several, the command fails."},
+			{"--target <target>", "Post 的目标。", "Target passed to Post."},
+			{"--mails <json>", "邮件的 JSON 数组。每个元素有 id、type、body。", "JSON array of mail. Each element has id, type, and body."},
+			{"--run-id <runId>", "方法的 runId，选择进程内部的层。不写就是空字符串，表示这次 Launch 的这一层。", "The method's runId. It selects a layer inside the process. When omitted, the empty string means the layer of this Launch."},
+		})
+	case "frames":
+		return formatHelp("sillo frames <graph> [--run <runId>] [--run-id <runId>]", []helpItem{
+			{"<graph>", "图文件。确定图目录，并看出当前有几个还活着的进程。", "Graph file. Selects the graph directory and which processes are live."},
+			{"--run <runId>", "进程的 RunId，来自事件 meta 的 _run_id。不写时，只有一个活进程就用它，没有或多个就报错。", "Process RunId, from the event meta _run_id. When omitted, use the only live process. If there are none or several, the command fails."},
+			{"--run-id <runId>", "方法的 runId，选择进程内部的层。不写就是空字符串，表示这次 Launch 的这一层。", "The method's runId. It selects a layer inside the process. When omitted, the empty string means the layer of this Launch."},
+		})
+	case "cancel":
+		return formatHelp("sillo cancel <graph> [--run <runId>]", []helpItem{
+			{"<graph>", "图文件。确定图目录，并看出当前有几个还活着的进程。", "Graph file. Selects the graph directory and which processes are live."},
+			{"--run <runId>", "进程的 RunId，来自事件 meta 的 _run_id。不写时，只有一个活进程就用它，没有或多个就报错。", "Process RunId, from the event meta _run_id. When omitted, use the only live process. If there are none or several, the command fails."},
+		})
+	case "suspend":
+		return formatHelp("sillo suspend <graph> [--run <runId>]", []helpItem{
+			{"<graph>", "图文件。确定图目录，并看出当前有几个还活着的进程。", "Graph file. Selects the graph directory and which processes are live."},
+			{"--run <runId>", "进程的 RunId，来自事件 meta 的 _run_id。不写时，只有一个活进程就用它，没有或多个就报错。", "Process RunId, from the event meta _run_id. When omitted, use the only live process. If there are none or several, the command fails."},
+		})
+	case "live":
+		return formatHelp("sillo live <graph>", []helpItem{
+			{"<graph>", "图文件。确定图目录，列出其中还连得上的 RunId。", "Graph file. Selects the graph directory and lists the RunIds whose sockets still connect."},
+		})
+	default:
+		return formatHelp("", []helpItem{
+			{"sillo run", "按这一次的配置编译并启动一张 IR JSON 图。", "Compile and start an IR JSON graph with this run's config."},
+			{"sillo post", "向还活着的运行投递邮件。", "Deliver mail to a live run."},
+			{"sillo frames", "查看还活着的运行的 frame。", "Show frames of a live run."},
+			{"sillo cancel", "取消还活着的运行。原来的进程继续，直到运行结束。", "Cancel a live run. The original process continues until the run finishes."},
+			{"sillo suspend", "暂停还活着的运行。原来的进程继续，直到运行结束。", "Suspend a live run. The original process continues until the run finishes."},
+			{"sillo live", "列出这个图还活着的 RunId。", "List the RunIds that are still live for this graph."},
+		})
+	}
+}
+
+func formatHelp(usage string, items []helpItem) string {
+	var text string
+	if usage != "" {
+		text = usage + "\n\n"
+	}
+	for _, item := range items {
+		text += fmt.Sprintf("%s\n  %s\n  %s\n\n", item.label, item.zh, item.en)
+	}
+	return text
+}

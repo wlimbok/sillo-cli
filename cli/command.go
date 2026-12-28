@@ -1,0 +1,243 @@
+package cli
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"sort"
+)
+
+func Main(args []string, stdout, stderr io.Writer) int {
+	if command, ok := helpCommand(args); ok {
+		fmt.Fprint(stdout, helpText(command))
+		return 0
+	}
+	if len(args) < 1 {
+		fmt.Fprintln(stderr, "usage: sillo run|post|frames|cancel|suspend|live <graph>")
+		return 1
+	}
+	err := dispatchCommand(args, stdout)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	return 0
+}
+
+func helpCommand(args []string) (string, bool) {
+	asked := false
+	command := ""
+	for _, arg := range args {
+		switch arg {
+		case "-h", "--help":
+			asked = true
+		case "run", "post", "frames", "cancel", "suspend", "live":
+			if command == "" {
+				command = arg
+			}
+		}
+	}
+	if !asked {
+		return "", false
+	}
+	return command, true
+}
+
+func dispatchCommand(args []string, stdout io.Writer) error {
+	command := args[0]
+	rest := args[1:]
+	switch command {
+	case "run":
+		graphPath, configPath, overrides, noPersist, err := parseRunArgs(rest)
+		if err != nil {
+			return err
+		}
+		return executeRun(graphPath, configPath, overrides, noPersist, stdout)
+	case "post", "frames", "cancel", "suspend":
+		return executeCall(command, rest, stdout)
+	case "live":
+		return executeLive(rest, stdout)
+	default:
+		return fmt.Errorf("unknown command %q", command)
+	}
+}
+
+func executeLive(args []string, stdout io.Writer) error {
+	var graphPath string
+	for _, arg := range args {
+		if len(arg) >= 2 && arg[0] == '-' {
+			return fmt.Errorf("unknown argument %s", arg)
+		}
+		if graphPath != "" {
+			return fmt.Errorf("unexpected argument %q", arg)
+		}
+		graphPath = arg
+	}
+	if graphPath == "" {
+		return fmt.Errorf("graph file is required")
+	}
+	graphPath, err := filepath.Abs(graphPath)
+	if err != nil {
+		return err
+	}
+	if err := os.Chdir(filepath.Dir(graphPath)); err != nil {
+		return err
+	}
+	live, err := liveRuns("runs")
+	if err != nil {
+		return err
+	}
+	sort.Strings(live)
+	for _, id := range live {
+		if _, err := fmt.Fprintln(stdout, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func parseRunArgs(args []string) (string, string, map[string]json.RawMessage, *bool, error) {
+	var graphPath, configPath string
+	var noPersist *bool
+	overrides := map[string]json.RawMessage{}
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if len(arg) < 3 || arg[:2] != "--" {
+			if graphPath != "" {
+				return "", "", nil, nil, fmt.Errorf("unexpected argument %q", arg)
+			}
+			graphPath = arg
+			continue
+		}
+		if arg == "--no-persist" {
+			value := true
+			if i+1 < len(args) && (args[i+1] == "true" || args[i+1] == "false") {
+				i++
+				value = args[i] == "true"
+			}
+			noPersist = &value
+			continue
+		}
+		if i+1 >= len(args) {
+			return "", "", nil, nil, fmt.Errorf("missing value for %s", arg)
+		}
+		i++
+		value := args[i]
+		switch arg {
+		case "--config":
+			configPath = value
+		case "--thread-id":
+			encoded, _ := json.Marshal(value)
+			overrides["threadId"] = encoded
+		case "--checkpoint-id":
+			encoded, _ := json.Marshal(value)
+			overrides["checkpointId"] = encoded
+		case "--input":
+			overrides["input"] = json.RawMessage(value)
+		case "--mails":
+			overrides["mails"] = json.RawMessage(value)
+		case "--resume-input":
+			overrides["resumeInput"] = json.RawMessage(value)
+		case "--resume-mails":
+			overrides["resumeMails"] = json.RawMessage(value)
+		case "--meta":
+			overrides["meta"] = json.RawMessage(value)
+		case "--slot":
+			overrides["slot"] = json.RawMessage(value)
+		case "--execution-policy":
+			overrides["executionPolicy"] = json.RawMessage(value)
+		case "--checkpoint-policy":
+			overrides["checkpointPolicy"] = json.RawMessage(value)
+		default:
+			return "", "", nil, nil, fmt.Errorf("unknown argument %s", arg)
+		}
+	}
+	if graphPath == "" {
+		return "", "", nil, nil, fmt.Errorf("graph file is required")
+	}
+	return graphPath, configPath, overrides, noPersist, nil
+}
+
+func executeCall(command string, args []string, stdout io.Writer) error {
+	var graphPath, runID, layer, target, mailsText string
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if len(arg) < 3 || arg[:2] != "--" {
+			if graphPath != "" {
+				return fmt.Errorf("unexpected argument %q", arg)
+			}
+			graphPath = arg
+			continue
+		}
+		if i+1 >= len(args) {
+			return fmt.Errorf("missing value for %s", arg)
+		}
+		i++
+		switch arg {
+		case "--run":
+			runID = args[i]
+		case "--run-id":
+			layer = args[i]
+		case "--target":
+			target = args[i]
+		case "--mails":
+			mailsText = args[i]
+		default:
+			return fmt.Errorf("unknown argument %s", arg)
+		}
+	}
+	if graphPath == "" {
+		return fmt.Errorf("graph file is required")
+	}
+	graphPath, err := filepath.Abs(graphPath)
+	if err != nil {
+		return err
+	}
+	graphDir := filepath.Dir(graphPath)
+	if err := os.Chdir(graphDir); err != nil {
+		return err
+	}
+	if runID == "" {
+		live, err := liveRuns("runs")
+		if err != nil {
+			return err
+		}
+		if len(live) != 1 {
+			return fmt.Errorf("run is not unique")
+		}
+		runID = live[0]
+	}
+	request := callRequest{Method: command, RunID: layer, Target: target}
+	if mailsText != "" {
+		if err := json.Unmarshal([]byte(mailsText), &request.Mails); err != nil {
+			return fmt.Errorf("mails are invalid: %w", err)
+		}
+	}
+	socketPath := filepath.Join("runs", runID, "socket")
+	response, err := callRun(socketPath, request)
+	if err != nil {
+		os.Remove(socketPath)
+		return err
+	}
+	if response.Error != "" {
+		body, err := json.Marshal(response)
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(stdout, string(body))
+		return err
+	}
+	if command == "frames" {
+		body, err := json.Marshal(struct {
+			Frames []frameJSON `json:"frames"`
+		}{Frames: framesJSON(response.Frames)})
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(stdout, string(body))
+		return err
+	}
+	return nil
+}
