@@ -4,7 +4,19 @@
 
 `sillo_cli` is the command-line tool for [Sillo](https://github.com/wlimbok/sillo). The command is `sillo`. It runs a Sillo IR JSON graph. It does not add runtime behavior. The graph file's directory is the working directory, and it is where checkpoints, events, and the socket are stored.
 
-Requires Go 1.25 or later.
+Requires no Go to install. Go 1.25 or later is only needed to build from source.
+
+## Install
+
+macOS and Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.sh | sh
+```
+
+This installs `sillo` into `/usr/local/bin` when that directory is writable, otherwise into `~/.local/bin`.
+
+Windows: download `sillo_v0.1.0_windows_amd64.zip` from the [v0.1.0 release](https://github.com/wlimbok/sillo_cli/releases/tag/v0.1.0), unzip it, and put `sillo.exe` on `PATH`. An arm64 build is in the same release.
 
 ## Build
 

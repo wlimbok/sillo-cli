@@ -4,7 +4,19 @@
 
 `sillo_cli` 是 [Sillo](https://github.com/wlimbok/sillo) 的命令行工具。命令名是 `sillo`。它运行一份 Sillo IR JSON 图，不另加运行时行为。图文件所在目录是这次运行的工作目录，检查点、事件和套接字都写在这里。
 
-需要 Go 1.25 或更高版本。
+安装不需要 Go。只有从源码构建时才需要 Go 1.25 或更高版本。
+
+## 安装
+
+macOS 和 Linux：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.sh | sh
+```
+
+`/usr/local/bin` 可写时，`sillo` 会装到那里，否则装到 `~/.local/bin`。
+
+Windows：从 [v0.1.0 发布页](https://github.com/wlimbok/sillo_cli/releases/tag/v0.1.0) 下载 `sillo_v0.1.0_windows_amd64.zip`，解压后把 `sillo.exe` 放到 `PATH`。同一页也有 arm64 版本。
 
 ## 构建
 
