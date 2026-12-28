@@ -1,8 +1,8 @@
-# sillo
+# sillo_cli
 
 [中文](README.zh-CN.md)
 
-`sillo` runs a [Sillo](https://github.com/wlimbok/sillo) IR JSON graph from the command line. It does not add runtime behavior. The graph file's directory is the working directory, and it is where checkpoints, events, and the socket are stored.
+`sillo_cli` is the command-line tool for [Sillo](https://github.com/wlimbok/sillo). The command is `sillo`. It runs a Sillo IR JSON graph. It does not add runtime behavior. The graph file's directory is the working directory, and it is where checkpoints, events, and the socket are stored.
 
 Requires Go 1.25 or later.
 
@@ -35,9 +35,19 @@ sillo run <graph> --config runs/<RunId>/config.json
 
 `post`, `frames`, `cancel`, and `suspend` talk to a live process. Leave out `--run` only when that graph has exactly one live run. `live` prints those RunIds, one per line.
 
-`run` also reads `~/.sillo/setting.json` and `<graph dir>/.sillo/setting.json`. The local file overrides the same field. These files can set `checkpoint.limit`, `events.keep`, `events.drop`, `events.noPersist`, and `noPersist`. Unknown JSON fields are ignored.
-
 A graph or component node may use `ref` to load another JSON file. The path is relative to the file that contains the `ref`.
+
+## Tool settings
+
+`run` reads `~/.sillo/setting.json` and `<graph dir>/.sillo/setting.json`. These files configure the command, not the graph's Launch config. A missing file is an empty layer. The local file replaces the same field, and an omitted local field keeps the global value. Arrays are replaced as a whole, not joined. `checkpoint` and `events` merge by their own fields. Unknown fields are ignored. If a file cannot be opened, is not valid JSON, or gives a listed field the wrong type, `run` fails and does not start. `post`, `frames`, `cancel`, `suspend`, `live`, and help do not read these files.
+
+- `noPersist` is a boolean. Omitted or `false` writes checkpoints and `runs/<RunId>/config.json` and `events.jsonl`. `true` does not pass a file store, and does not write checkpoints, `config.json`, or `events.jsonl`. Events that remain still go to standard output. `runs/<RunId>/socket` stays open, so `post`, `frames`, `cancel`, `suspend`, and `live` can reach this run while it is alive. `checkpoint.limit` and `events.noPersist` do nothing in this mode. Existing `runs/` and `checkpoints/` are left in place. `--no-persist` overrides the merged value for this invocation only and does not change either file. No value means `true`. The next argument is the value only when it is the literal `true` or `false`.
+- `checkpoint.limit` is a positive integer. For one `graphId` and `threadId`, only this many newest checkpoints are kept, in write order, and older ones are deleted. Omitted means no limit. Other graphs and other thread ids are not touched. The trim runs after each successful checkpoint write.
+- `events.keep` is an array of event names. Only these names are written to standard output. Unless `events.noPersist` is `true`, only these names are appended to `events.jsonl`.
+- `events.drop` is an array of event names. These names are not written to standard output. Unless `events.noPersist` is `true`, they are not appended to `events.jsonl`.
+- `events.noPersist` is a boolean. Omitted or `false` appends the remaining events to `events.jsonl`. `true` does not append for this run. Bytes already in the file are not deleted or truncated. Standard output is unchanged.
+
+When both `keep` and `drop` are set, the names in `keep` stay, then the names in `drop` are removed. When neither is set, every name stays. Filtering and `events.noPersist` do not stop checkpoint writes, and they do not stop updates to `runs/<RunId>/config.json`.
 
 ## License
 

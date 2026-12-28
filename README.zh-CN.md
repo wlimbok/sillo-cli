@@ -1,8 +1,8 @@
-# sillo
+# sillo_cli
 
 [English](README.md)
 
-`sillo` 用命令行运行 [Sillo](https://github.com/wlimbok/sillo) 的 IR JSON 图。它不另加运行时行为。图文件所在目录是这次运行的工作目录，检查点、事件和套接字都写在这里。
+`sillo_cli` 是 [Sillo](https://github.com/wlimbok/sillo) 的命令行工具。命令名是 `sillo`。它运行一份 Sillo IR JSON 图，不另加运行时行为。图文件所在目录是这次运行的工作目录，检查点、事件和套接字都写在这里。
 
 需要 Go 1.25 或更高版本。
 
@@ -35,9 +35,19 @@ sillo run <图文件> --config runs/<RunId>/config.json
 
 `post`、`frames`、`cancel`、`suspend` 连到还活着的进程。只有这张图当前恰好一个活着的 Run 时，才可以不写 `--run`。`live` 把这些 RunId 逐行打出来。
 
-`run` 还会读 `~/.sillo/setting.json` 和图目录下的 `.sillo/setting.json`。本地文件覆盖同名字段。可以配置 `checkpoint.limit`、`events.keep`、`events.drop`、`events.noPersist` 和 `noPersist`。JSON 里没列出的字段会被忽略。
-
 graph 和 component 节点可以用 `ref` 引用另一份 JSON。相对路径相对于写出这个 `ref` 的那份文件。
+
+## 工具行为
+
+`run` 读取 `~/.sillo/setting.json` 和图目录下的 `.sillo/setting.json`。这两份配置的是命令自己的行为，不是这张图的 Launch 配置。文件不存在就当这一层是空的。本地写了的字段覆盖全局的同名字段，本地没写的字段沿用全局。数组整段替换，不把两边拼起来。`checkpoint` 和 `events` 按各自的字段合并。没列出的字段忽略。文件打不开、JSON 不合法，或列出的字段类型不对时，`run` 失败，不启动。`post`、`frames`、`cancel`、`suspend`、`live` 和帮助不读这两份文件。
+
+- `noPersist` 是布尔值。没写或为 `false` 时，写检查点，以及 `runs/<RunId>/` 里的 `config.json` 和 `events.jsonl`。为 `true` 时，不传文件存储，不写检查点，也不写 `config.json` 和 `events.jsonl`。留下的事件仍写到标准输出。`runs/<RunId>/socket` 仍然打开，运行期间 `post`、`frames`、`cancel`、`suspend`、`live` 照常找到这次运行。这时 `checkpoint.limit` 和 `events.noPersist` 不起作用。已经存在的 `runs/` 和 `checkpoints/` 不删。`--no-persist` 只覆盖这一次合并后的值，不改这两份文件。不带值就是 `true`。下一个参数只有字面 `true` 或 `false` 才当作它的值。
+- `checkpoint.limit` 是正整数。同一个 `graphId` 加 `threadId` 只保留最近这么多份检查点，按写入顺序留下最新的，更早的删掉。没写就不限制。不动别的图和其他 `threadId`。每次成功写下检查点后按这个数裁。
+- `events.keep` 是事件名数组。只有这些名字会写到标准输出。`events.noPersist` 不为 `true` 时，也只有这些名字追加到 `events.jsonl`。
+- `events.drop` 是事件名数组。这些名字不写到标准输出。`events.noPersist` 不为 `true` 时，也不追加到 `events.jsonl`。
+- `events.noPersist` 是布尔值。没写或为 `false` 时，把留下的事件追加到 `events.jsonl`。为 `true` 时，这一次不追加。文件里已有的内容不删、不截断。标准输出不受这一项影响。
+
+`keep` 和 `drop` 都写了时，先留下 `keep` 里的名字，再去掉 `drop` 里的名字。两个都没写就全部留下。过滤和 `events.noPersist` 不阻止写检查点，也不阻止更新 `runs/<RunId>/config.json`。
 
 ## 许可证
 
