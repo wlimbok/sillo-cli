@@ -24,8 +24,8 @@ var Version = "dev"
 
 const (
 	downloadBase    = "https://www.sillo.work/download"
-	githubBase      = "https://github.com/wlimbok/sillo_cli"
-	githubLatestURL = "https://api.github.com/repos/wlimbok/sillo_cli/releases/latest"
+	githubBase      = "https://github.com/wlimbok/sillo-cli"
+	githubLatestURL = "https://api.github.com/repos/wlimbok/sillo-cli/releases/latest"
 	releaseLimit    = 64 << 20
 )
 

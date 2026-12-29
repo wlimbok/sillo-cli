@@ -3,7 +3,7 @@
   try {
     $version = 'v0.1.2'
     if ($env:SILLO_VERSION) { $version = $env:SILLO_VERSION }
-    $repo = 'wlimbok/sillo_cli'
+    $repo = 'wlimbok/sillo-cli'
 
     $archEnv = $env:PROCESSOR_ARCHITECTURE
     if ($env:PROCESSOR_ARCHITEW6432) { $archEnv = $env:PROCESSOR_ARCHITEW6432 }

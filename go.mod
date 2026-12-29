@@ -1,4 +1,4 @@
-module github.com/wlimbok/sillo_cli
+module github.com/wlimbok/sillo-cli
 
 go 1.25.0
 

@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/wlimbok/sillo_cli/cli"
+	"github.com/wlimbok/sillo-cli/cli"
 )
 
 func main() {

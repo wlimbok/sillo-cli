@@ -2,7 +2,7 @@
 set -eu
 
 version="${SILLO_VERSION:-v0.1.2}"
-repo="wlimbok/sillo_cli"
+repo="wlimbok/sillo-cli"
 
 os=$(uname -s)
 case "$os" in
@@ -11,7 +11,7 @@ case "$os" in
   MINGW*|MSYS*|CYGWIN*) os=windows; kind=zip ;;
   *)
     echo "unsupported system: $os" >&2
-    echo "On Windows, run: irm https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.ps1 | iex" >&2
+    echo "On Windows, run: irm https://raw.githubusercontent.com/wlimbok/sillo-cli/main/install.ps1 | iex" >&2
     echo "It downloads the amd64 or arm64 zip from https://www.sillo.work/download/ and uses GitHub if that file is not a release archive." >&2
     exit 1
     ;;

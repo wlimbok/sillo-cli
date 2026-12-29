@@ -1,8 +1,8 @@
-# sillo_cli
+# sillo-cli
 
 [中文](README.zh-CN.md)
 
-`sillo_cli` is the command-line tool for [Sillo](https://github.com/wlimbok/sillo). The command is `sillo`. It runs a Sillo IR JSON graph. It does not add runtime behavior. The graph file's directory is the working directory, and it is where checkpoints, events, and the socket are stored.
+`sillo-cli` is the command-line tool for [Sillo](https://github.com/wlimbok/sillo). The command is `sillo`. It runs a Sillo IR JSON graph. It does not add runtime behavior. The graph file's directory is the working directory, and it is where checkpoints, events, and the socket are stored.
 
 Requires no Go to install. Go 1.25 or later is only needed to build from source.
 
@@ -11,7 +11,7 @@ Requires no Go to install. Go 1.25 or later is only needed to build from source.
 macOS and Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/wlimbok/sillo-cli/main/install.sh | sh
 ```
 
 This installs `sillo` into `/usr/local/bin` when that directory is writable, otherwise into `~/.local/bin`. It also creates `~/.sillo`. The script downloads from https://www.sillo.work/download first, and uses GitHub if that file is not a release archive.
@@ -19,7 +19,7 @@ This installs `sillo` into `/usr/local/bin` when that directory is writable, oth
 Windows, in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/wlimbok/sillo-cli/main/install.ps1 | iex
 ```
 
 This installs `sillo.exe` into `%USERPROFILE%\.local\bin` and creates `%USERPROFILE%\.sillo`. It chooses amd64 or arm64 from the machine. It downloads from https://www.sillo.work/download first, and uses GitHub if that file is not a release archive. Git Bash can run the shell script above; that script installs the Windows zip the same way.
@@ -54,7 +54,7 @@ sillo run <graph> --config runs/<RunId>/config.json
 
 `post`, `frames`, `cancel`, and `suspend` talk to a live process. Leave out `--run` only when that graph has exactly one live run. `live` prints those RunIds, one per line.
 
-`sillo update` replaces this binary with the latest release. It tries https://www.sillo.work/download first, then GitHub. It does not replace the file when that version is already installed. `sillo -v` and `sillo --version` print the version. A source build prints `dev` and `sillo update` still installs the latest release. A release binary sets the version with `-X github.com/wlimbok/sillo_cli/cli.Version=<tag>`.
+`sillo update` replaces this binary with the latest release. It tries https://www.sillo.work/download first, then GitHub. It does not replace the file when that version is already installed. `sillo -v` and `sillo --version` print the version. A source build prints `dev` and `sillo update` still installs the latest release. A release binary sets the version with `-X github.com/wlimbok/sillo-cli/cli.Version=<tag>`.
 
 A graph or component node may use `ref` to load another JSON file. The path is relative to the file that contains the `ref`.
 

@@ -1,8 +1,8 @@
-# sillo_cli
+# sillo-cli
 
 [English](README.md)
 
-`sillo_cli` 是 [Sillo](https://github.com/wlimbok/sillo) 的命令行工具。命令名是 `sillo`。它运行一份 Sillo IR JSON 图，不另加运行时行为。图文件所在目录是这次运行的工作目录，检查点、事件和套接字都写在这里。
+`sillo-cli` 是 [Sillo](https://github.com/wlimbok/sillo) 的命令行工具。命令名是 `sillo`。它运行一份 Sillo IR JSON 图，不另加运行时行为。图文件所在目录是这次运行的工作目录，检查点、事件和套接字都写在这里。
 
 安装不需要 Go。只有从源码构建时才需要 Go 1.25 或更高版本。
 
@@ -11,7 +11,7 @@
 macOS 和 Linux：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/wlimbok/sillo-cli/main/install.sh | sh
 ```
 
 `/usr/local/bin` 可写时，`sillo` 会装到那里，否则装到 `~/.local/bin`。同时会创建 `~/.sillo`。脚本先从 https://www.sillo.work/download 下载，不是发布包再从 GitHub 下载。
@@ -19,7 +19,7 @@ curl -fsSL https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.sh |
 Windows 用 PowerShell：
 
 ```powershell
-irm https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/wlimbok/sillo-cli/main/install.ps1 | iex
 ```
 
 `sillo.exe` 会装到 `%USERPROFILE%\.local\bin`，同时创建 `%USERPROFILE%\.sillo`。amd64 或 arm64 按这台机器选择。脚本先从 https://www.sillo.work/download 下载，不是发布包再从 GitHub 下载。Git Bash 也可以跑上面的 shell 脚本，它同样安装 Windows 的 zip。
@@ -54,7 +54,7 @@ sillo run <图文件> --config runs/<RunId>/config.json
 
 `post`、`frames`、`cancel`、`suspend` 连到还活着的进程。只有这张图当前恰好一个活着的 Run 时，才可以不写 `--run`。`live` 把这些 RunId 逐行打出来。
 
-`sillo update` 用最新发布包替换当前这个二进制。先向 https://www.sillo.work/download 取，不通再向 GitHub 取。已经是这个版本时不替换。`sillo -v` 和 `sillo --version` 输出版本。源码构建打印 `dev`，这时 `sillo update` 仍会装上最新发布。发布的二进制用 `-X github.com/wlimbok/sillo_cli/cli.Version=<tag>` 写入版本。
+`sillo update` 用最新发布包替换当前这个二进制。先向 https://www.sillo.work/download 取，不通再向 GitHub 取。已经是这个版本时不替换。`sillo -v` 和 `sillo --version` 输出版本。源码构建打印 `dev`，这时 `sillo update` 仍会装上最新发布。发布的二进制用 `-X github.com/wlimbok/sillo-cli/cli.Version=<tag>` 写入版本。
 
 graph 和 component 节点可以用 `ref` 引用另一份 JSON。相对路径相对于写出这个 `ref` 的那份文件。
 
