@@ -14,9 +14,15 @@ macOS and Linux:
 curl -fsSL https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.sh | sh
 ```
 
-This installs `sillo` into `/usr/local/bin` when that directory is writable, otherwise into `~/.local/bin`. It also creates `~/.sillo`.
+This installs `sillo` into `/usr/local/bin` when that directory is writable, otherwise into `~/.local/bin`. It also creates `~/.sillo`. The script downloads from https://www.sillo.work/download first, and uses GitHub if that file is not a release archive.
 
-Windows: download `sillo_v0.1.1_windows_amd64.zip` from the [v0.1.1 release](https://github.com/wlimbok/sillo_cli/releases/tag/v0.1.1), unzip it, and put `sillo.exe` on `PATH`. An arm64 build is in the same release.
+Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.ps1 | iex
+```
+
+This installs `sillo.exe` into `%USERPROFILE%\.local\bin` and creates `%USERPROFILE%\.sillo`. It chooses amd64 or arm64 from the machine. It downloads from https://www.sillo.work/download first, and uses GitHub if that file is not a release archive. Git Bash can run the shell script above; that script installs the Windows zip the same way.
 
 ## Build
 
@@ -33,6 +39,7 @@ sillo frames <graph> [--run <runId>]
 sillo cancel <graph> [--run <runId>]
 sillo suspend <graph> [--run <runId>]
 sillo live <graph>
+sillo update
 ```
 
 `-h` and `--help` print the same text, in Chinese and then English.
@@ -46,6 +53,8 @@ sillo run <graph> --config runs/<RunId>/config.json
 ```
 
 `post`, `frames`, `cancel`, and `suspend` talk to a live process. Leave out `--run` only when that graph has exactly one live run. `live` prints those RunIds, one per line.
+
+`sillo update` replaces this binary with the latest release. It tries https://www.sillo.work/download first, then GitHub. It does not replace the file when that version is already installed. `sillo -v` and `sillo --version` print the version. A source build prints `dev` and `sillo update` still installs the latest release. A release binary sets the version with `-X github.com/wlimbok/sillo_cli/cli.Version=<tag>`.
 
 A graph or component node may use `ref` to load another JSON file. The path is relative to the file that contains the `ref`.
 

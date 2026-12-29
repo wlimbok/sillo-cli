@@ -14,9 +14,15 @@ macOS 和 Linux：
 curl -fsSL https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.sh | sh
 ```
 
-`/usr/local/bin` 可写时，`sillo` 会装到那里，否则装到 `~/.local/bin`。同时会创建 `~/.sillo`。
+`/usr/local/bin` 可写时，`sillo` 会装到那里，否则装到 `~/.local/bin`。同时会创建 `~/.sillo`。脚本先从 https://www.sillo.work/download 下载，不是发布包再从 GitHub 下载。
 
-Windows：从 [v0.1.1 发布页](https://github.com/wlimbok/sillo_cli/releases/tag/v0.1.1) 下载 `sillo_v0.1.1_windows_amd64.zip`，解压后把 `sillo.exe` 放到 `PATH`。同一页也有 arm64 版本。
+Windows 用 PowerShell：
+
+```powershell
+irm https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.ps1 | iex
+```
+
+`sillo.exe` 会装到 `%USERPROFILE%\.local\bin`，同时创建 `%USERPROFILE%\.sillo`。amd64 或 arm64 按这台机器选择。脚本先从 https://www.sillo.work/download 下载，不是发布包再从 GitHub 下载。Git Bash 也可以跑上面的 shell 脚本，它同样安装 Windows 的 zip。
 
 ## 构建
 
@@ -33,6 +39,7 @@ sillo frames <图文件> [--run <RunId>]
 sillo cancel <图文件> [--run <RunId>]
 sillo suspend <图文件> [--run <RunId>]
 sillo live <图文件>
+sillo update
 ```
 
 `-h` 和 `--help` 输出同一段文字，先中文，后英文。
@@ -46,6 +53,8 @@ sillo run <图文件> --config runs/<RunId>/config.json
 ```
 
 `post`、`frames`、`cancel`、`suspend` 连到还活着的进程。只有这张图当前恰好一个活着的 Run 时，才可以不写 `--run`。`live` 把这些 RunId 逐行打出来。
+
+`sillo update` 用最新发布包替换当前这个二进制。先向 https://www.sillo.work/download 取，不通再向 GitHub 取。已经是这个版本时不替换。`sillo -v` 和 `sillo --version` 输出版本。源码构建打印 `dev`，这时 `sillo update` 仍会装上最新发布。发布的二进制用 `-X github.com/wlimbok/sillo_cli/cli.Version=<tag>` 写入版本。
 
 graph 和 component 节点可以用 `ref` 引用另一份 JSON。相对路径相对于写出这个 `ref` 的那份文件。
 

@@ -14,8 +14,13 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stdout, helpText(command))
 		return 0
 	}
+	if versionCommand(args) {
+		fmt.Fprintln(stdout, Version)
+		return 0
+	}
 	if len(args) < 1 {
 		fmt.Fprintln(stderr, "usage: sillo run|post|frames|cancel|suspend|live <graph>")
+		fmt.Fprintln(stderr, "       sillo update")
 		return 1
 	}
 	err := dispatchCommand(args, stdout)
@@ -33,7 +38,7 @@ func helpCommand(args []string) (string, bool) {
 		switch arg {
 		case "-h", "--help":
 			asked = true
-		case "run", "post", "frames", "cancel", "suspend", "live":
+		case "run", "post", "frames", "cancel", "suspend", "live", "update":
 			if command == "" {
 				command = arg
 			}
@@ -43,6 +48,10 @@ func helpCommand(args []string) (string, bool) {
 		return "", false
 	}
 	return command, true
+}
+
+func versionCommand(args []string) bool {
+	return len(args) == 1 && (args[0] == "-v" || args[0] == "--version")
 }
 
 func dispatchCommand(args []string, stdout io.Writer) error {
@@ -59,6 +68,11 @@ func dispatchCommand(args []string, stdout io.Writer) error {
 		return executeCall(command, rest, stdout)
 	case "live":
 		return executeLive(rest, stdout)
+	case "update":
+		if len(rest) != 0 {
+			return fmt.Errorf("unexpected argument %q", rest[0])
+		}
+		return executeUpdate(stdout)
 	default:
 		return fmt.Errorf("unknown command %q", command)
 	}
