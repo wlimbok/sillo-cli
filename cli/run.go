@@ -3,9 +3,12 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/wlimbok/sillo/graph"
 	"github.com/wlimbok/sillo/ir"
@@ -41,6 +44,7 @@ func executeRun(graphPath, configPath string, overrides map[string]json.RawMessa
 	if err := os.Chdir(graphDir); err != nil {
 		return err
 	}
+	_ = dropRunDirs(graphDir, nil)
 	compiled, err := ir.NewBuiltin().CompileJSON(body)
 	if err != nil {
 		return err
@@ -48,36 +52,37 @@ func executeRun(graphPath, configPath string, overrides map[string]json.RawMessa
 	cfg := loaded.graphConfig()
 	var store *storer.File
 	if !setting.noPersist {
-		store = storer.NewFile(filepath.Join(graphDir, "checkpoints"))
+		store = storer.NewFile(graphDir)
 		cfg.Storer = store
 	}
 	run := compiled.Launch(cfg)
 	state := &runFiles{raw: loaded.raw, graphDir: graphDir, stdout: stdout, store: store, setting: setting}
 	defer state.close()
 	err = run.Range(func(event graph.Event) {
-		if state.err != nil {
-			return
-		}
-		state.err = state.observe(run, event)
+		state.observe(run, event)
 	})
-	if state.err != nil {
-		return state.err
+	if err != nil {
+		return err
 	}
-	return err
+	if !state.opened {
+		return state.startErr
+	}
+	return state.configErr
 }
 
 type runFiles struct {
-	raw      map[string]any
-	graphDir string
-	stdout   io.Writer
-	store    *storer.File
-	setting  toolSetting
-	runID    string
-	runDir   string
-	events   *os.File
-	stopSock func()
-	opened   bool
-	err      error
+	raw       map[string]any
+	graphDir  string
+	stdout    io.Writer
+	store     *storer.File
+	setting   toolSetting
+	runID     string
+	runDir    string
+	events    *os.File
+	stopSock  func()
+	opened    bool
+	startErr  error
+	configErr error
 }
 
 func (state *runFiles) close() {
@@ -95,47 +100,50 @@ func (state *runFiles) close() {
 	}
 }
 
-func (state *runFiles) observe(run *graph.Run, event graph.Event) error {
+func (state *runFiles) observe(run *graph.Run, event graph.Event) {
 	if state.runID == "" {
 		state.runID = rootRunID(event)
 	}
 	if state.runID == "" {
-		return nil
+		return
 	}
 	if !state.opened {
 		if err := state.open(run); err != nil {
-			return err
+			state.startErr = err
+		} else {
+			state.startErr = nil
 		}
 	}
 	var sink *os.File
-	if !state.setting.noPersist && !state.setting.eventsNoPersist {
+	if state.opened && !state.setting.noPersist && !state.setting.eventsNoPersist {
 		sink = state.events
 	}
 	if state.setting.visible(event.Name) {
-		if err := writeEvent(state.stdout, sink, event); err != nil {
-			return err
-		}
+		_ = writeEvent(state.stdout, sink, event)
 	}
-	if state.setting.noPersist || state.store == nil {
-		return nil
+	if !state.opened || state.setting.noPersist || state.store == nil {
+		return
 	}
 	checkpointID, ok := storeSucceeded(event)
 	if !ok {
-		return nil
+		return
 	}
 	if objects.ValueTo[string](event.Meta["_run_id"]) == state.runID {
 		if err := patchRunConfig(filepath.Join(state.runDir, "config.json"), threadIDOf(event), checkpointID); err != nil {
-			return err
+			state.configErr = err
+		} else {
+			state.configErr = nil
 		}
 	}
 	if state.setting.limit == nil {
-		return nil
+		return
 	}
 	graphID := ""
 	if event.Meta != nil {
 		graphID = objects.ValueTo[string](event.Meta["_graph_id"])
 	}
-	return state.store.KeepLatest(context.Background(), graphID, threadIDOf(event), *state.setting.limit)
+	dropped, _ := state.store.KeepLatest(context.Background(), graphID, threadIDOf(event), *state.setting.limit)
+	_ = state.dropRuns(dropped)
 }
 
 func (state *runFiles) open(run *graph.Run) error {
@@ -143,13 +151,12 @@ func (state *runFiles) open(run *graph.Run) error {
 	if err := os.MkdirAll(state.runDir, 0o700); err != nil {
 		return err
 	}
-	state.opened = true
 	if !state.setting.noPersist {
 		encoded, err := json.Marshal(state.raw)
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(state.runDir, "config.json"), encoded, 0o600); err != nil {
+		if err := writeAtomic(filepath.Join(state.runDir, "config.json"), encoded, 0o600); err != nil {
 			return err
 		}
 		events, err := openEvents(filepath.Join(state.runDir, "events.jsonl"))
@@ -167,5 +174,92 @@ func (state *runFiles) open(run *graph.Run) error {
 		return err
 	}
 	state.stopSock = stop
+	state.opened = true
 	return nil
+}
+
+func (state *runFiles) dropRuns(ids []string) error {
+	return dropRunDirs(state.graphDir, ids)
+}
+
+func dropRunDirs(graphDir string, ids []string) error {
+	pendingPath := filepath.Join(graphDir, "runs", ".pending")
+	existing, err := readRunIDs(pendingPath)
+	if err != nil {
+		return err
+	}
+	seen := make(map[string]struct{}, len(existing)+len(ids))
+	var valid []string
+	var errs []error
+	for _, id := range append(append([]string{}, existing...), ids...) {
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		if id == "" || id == "." || id == ".." || strings.ContainsAny(id, "/\\\n\r") {
+			errs = append(errs, fmt.Errorf("run id is invalid"))
+			continue
+		}
+		valid = append(valid, id)
+	}
+	if err := writeRunIDs(pendingPath, valid); err != nil {
+		return errors.Join(append(errs, err)...)
+	}
+	store := storer.NewFile(graphDir)
+	var failed []string
+	for _, id := range valid {
+		referenced, err := store.HasRun(id)
+		if err != nil {
+			failed = append(failed, id)
+			errs = append(errs, err)
+			continue
+		}
+		if referenced {
+			continue
+		}
+		if socketConnects(filepath.Join("runs", id, "socket")) {
+			failed = append(failed, id)
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(graphDir, "runs", id)); err != nil {
+			failed = append(failed, id)
+			errs = append(errs, err)
+		}
+	}
+	if err := writeRunIDs(pendingPath, failed); err != nil {
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
+
+func readRunIDs(path string) ([]string, error) {
+	body, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	text := strings.TrimRight(string(body), "\n")
+	if text == "" {
+		return nil, nil
+	}
+	var ids []string
+	for _, line := range strings.Split(text, "\n") {
+		if line != "" {
+			ids = append(ids, line)
+		}
+	}
+	return ids, nil
+}
+
+func writeRunIDs(path string, ids []string) error {
+	if len(ids) == 0 {
+		err := os.Remove(path)
+		if err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+	return writeAtomic(path, []byte(strings.Join(ids, "\n")+"\n"), 0o600)
 }

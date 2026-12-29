@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-version="${SILLO_VERSION:-v0.1.0}"
+version="${SILLO_VERSION:-v0.1.1}"
 repo="wlimbok/sillo_cli"
 
 os=$(uname -s)
@@ -41,6 +41,7 @@ else
 fi
 
 install -m 755 "$tmp/sillo" "$dest/sillo"
+mkdir -p "${HOME}/.sillo"
 echo "installed ${dest}/sillo"
 case ":$PATH:" in
   *":${dest}:"*) ;;

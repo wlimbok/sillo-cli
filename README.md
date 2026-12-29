@@ -14,9 +14,9 @@ macOS and Linux:
 curl -fsSL https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.sh | sh
 ```
 
-This installs `sillo` into `/usr/local/bin` when that directory is writable, otherwise into `~/.local/bin`.
+This installs `sillo` into `/usr/local/bin` when that directory is writable, otherwise into `~/.local/bin`. It also creates `~/.sillo`.
 
-Windows: download `sillo_v0.1.0_windows_amd64.zip` from the [v0.1.0 release](https://github.com/wlimbok/sillo_cli/releases/tag/v0.1.0), unzip it, and put `sillo.exe` on `PATH`. An arm64 build is in the same release.
+Windows: download `sillo_v0.1.1_windows_amd64.zip` from the [v0.1.1 release](https://github.com/wlimbok/sillo_cli/releases/tag/v0.1.1), unzip it, and put `sillo.exe` on `PATH`. An arm64 build is in the same release.
 
 ## Build
 

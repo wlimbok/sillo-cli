@@ -2,6 +2,8 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -169,14 +171,40 @@ func writeEvent(out io.Writer, file *os.File, event graph.Event) error {
 		return err
 	}
 	body = append(body, '\n')
+	var errs []error
 	if _, err := out.Write(body); err != nil {
+		errs = append(errs, err)
+	}
+	if file != nil {
+		if err := appendEventLine(file, body); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func appendEventLine(file *os.File, line []byte) error {
+	info, err := file.Stat()
+	if err != nil {
 		return err
 	}
-	if file == nil {
+	before := info.Size()
+	n, werr := file.Write(line)
+	if n == len(line) {
 		return nil
 	}
-	_, err = file.Write(body)
-	return err
+	if n > 0 {
+		if terr := file.Truncate(before); terr != nil {
+			if werr == nil {
+				werr = fmt.Errorf("event write was short")
+			}
+			return fmt.Errorf("%w; truncate events: %v", werr, terr)
+		}
+	}
+	if werr == nil {
+		return fmt.Errorf("event write was short")
+	}
+	return werr
 }
 
 func openEvents(path string) (*os.File, error) {
@@ -188,8 +216,8 @@ func patchRunConfig(path, threadID, checkpointID string) error {
 	if err != nil {
 		return err
 	}
-	var raw map[string]any
-	if err := json.Unmarshal(body, &raw); err != nil {
+	raw, err := decodeJSONObject(body)
+	if err != nil {
 		return err
 	}
 	if raw == nil {
@@ -205,7 +233,7 @@ func patchRunConfig(path, threadID, checkpointID string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, updated, 0o600)
+	return writeAtomic(path, updated, 0o600)
 }
 
 func storeSucceeded(event graph.Event) (string, bool) {
@@ -233,4 +261,42 @@ func threadIDOf(event graph.Event) string {
 		return ""
 	}
 	return objects.ValueTo[string](event.Meta["_thread_id"])
+}
+
+func socketConnects(path string) bool {
+	conn, err := net.DialTimeout("unix", path, 200*time.Millisecond)
+	if err != nil {
+		return false
+	}
+	conn.Close()
+	return true
+}
+
+func writeAtomic(path string, body []byte, mode os.FileMode) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".tmp-*")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	if _, err := tmp.Write(body); err != nil {
+		tmp.Close()
+		os.Remove(name)
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		os.Remove(name)
+		return err
+	}
+	if err := os.Chmod(name, mode); err != nil {
+		os.Remove(name)
+		return err
+	}
+	if err := os.Rename(name, path); err != nil {
+		os.Remove(name)
+		return err
+	}
+	return nil
 }

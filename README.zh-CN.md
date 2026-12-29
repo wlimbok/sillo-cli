@@ -14,9 +14,9 @@ macOS 和 Linux：
 curl -fsSL https://raw.githubusercontent.com/wlimbok/sillo_cli/main/install.sh | sh
 ```
 
-`/usr/local/bin` 可写时，`sillo` 会装到那里，否则装到 `~/.local/bin`。
+`/usr/local/bin` 可写时，`sillo` 会装到那里，否则装到 `~/.local/bin`。同时会创建 `~/.sillo`。
 
-Windows：从 [v0.1.0 发布页](https://github.com/wlimbok/sillo_cli/releases/tag/v0.1.0) 下载 `sillo_v0.1.0_windows_amd64.zip`，解压后把 `sillo.exe` 放到 `PATH`。同一页也有 arm64 版本。
+Windows：从 [v0.1.1 发布页](https://github.com/wlimbok/sillo_cli/releases/tag/v0.1.1) 下载 `sillo_v0.1.1_windows_amd64.zip`，解压后把 `sillo.exe` 放到 `PATH`。同一页也有 arm64 版本。
 
 ## 构建
 

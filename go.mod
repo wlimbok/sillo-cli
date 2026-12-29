@@ -2,7 +2,7 @@ module github.com/wlimbok/sillo_cli
 
 go 1.25.0
 
-require github.com/wlimbok/sillo v0.1.3
+require github.com/wlimbok/sillo v0.1.4
 
 require (
 	filippo.io/edwards25519 v1.1.1 // indirect

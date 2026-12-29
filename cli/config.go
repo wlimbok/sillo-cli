@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -97,11 +98,27 @@ func parseConfig(data []byte, overrides map[string]json.RawMessage) (loadedConfi
 	if err := decoder.Decode(&launch); err != nil {
 		return loadedConfig{}, fmt.Errorf("config is invalid: %w", err)
 	}
-	plain := map[string]any{}
-	if err := json.Unmarshal(merged, &plain); err != nil {
+	plain, err := decodeJSONObject(merged)
+	if err != nil {
 		return loadedConfig{}, err
 	}
 	return loadedConfig{raw: plain, launch: launch, slot: launch.Slot}, nil
+}
+
+func decodeJSONObject(body []byte) (map[string]any, error) {
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.UseNumber()
+	var raw map[string]any
+	if err := decoder.Decode(&raw); err != nil {
+		return nil, err
+	}
+	if err := decoder.Decode(new(any)); err != io.EOF {
+		if err == nil {
+			return nil, fmt.Errorf("config is invalid")
+		}
+		return nil, err
+	}
+	return raw, nil
 }
 
 func (cfg loadedConfig) graphConfig() graph.Config {
