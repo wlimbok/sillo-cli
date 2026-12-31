@@ -54,6 +54,10 @@ func helpText(command string) string {
 		return formatHelp("sillo live <graph>", []helpItem{
 			{"<graph>", "图文件。确定图目录，列出其中还连得上的 RunId。", "Graph file. Selects the graph directory and lists the RunIds whose sockets still connect."},
 		})
+	case "draw":
+		return formatHelp("sillo draw <graph>", []helpItem{
+			{"<graph>", "图或组件文件。有 entry 就编译这张图；有 root 且没有 entry 就校验这份组件。在同目录写出 DOT；本机有 dot 时再写出 SVG。嵌在里面的组件和子图不展开。", "Graph or component file. entry compiles the graph. root without entry validates the component. Writes DOT beside it, and SVG when dot is installed. Nested components and subgraphs stay one node."},
+		})
 	case "update":
 		return formatHelp("sillo update", []helpItem{
 			{"sillo update", "用发布包替换当前的 sillo。先从 https://www.sillo.work/download 取，不通再从 GitHub 取。已经是这个版本时不替换。", "Replace the current sillo with a release archive. It tries https://www.sillo.work/download first, then GitHub. It does not replace the binary when that version is already installed."},
@@ -66,6 +70,7 @@ func helpText(command string) string {
 			{"sillo cancel", "取消还活着的运行。原来的进程继续，直到运行结束。", "Cancel a live run. The original process continues until the run finishes."},
 			{"sillo suspend", "暂停还活着的运行。原来的进程继续，直到运行结束。", "Suspend a live run. The original process continues until the run finishes."},
 			{"sillo live", "列出这个图还活着的 RunId。", "List the RunIds that are still live for this graph."},
+			{"sillo draw", "把一张 IR JSON 图或一份组件画成 DOT，本机有 dot 时再画成 SVG。", "Draw an IR JSON graph or a component as DOT, and as SVG when dot is installed."},
 			{"sillo update", "用发布包替换当前的 sillo。", "Replace the current sillo with a release archive."},
 		})
 	}

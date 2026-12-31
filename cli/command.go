@@ -19,11 +19,11 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	if len(args) < 1 {
-		fmt.Fprintln(stderr, "usage: sillo run|post|frames|cancel|suspend|live <graph>")
+		fmt.Fprintln(stderr, "usage: sillo run|post|frames|cancel|suspend|live|draw <graph>")
 		fmt.Fprintln(stderr, "       sillo update")
 		return 1
 	}
-	err := dispatchCommand(args, stdout)
+	err := dispatchCommand(args, stdout, stderr)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
@@ -38,7 +38,7 @@ func helpCommand(args []string) (string, bool) {
 		switch arg {
 		case "-h", "--help":
 			asked = true
-		case "run", "post", "frames", "cancel", "suspend", "live", "update":
+		case "run", "post", "frames", "cancel", "suspend", "live", "draw", "update":
 			if command == "" {
 				command = arg
 			}
@@ -54,7 +54,7 @@ func versionCommand(args []string) bool {
 	return len(args) == 1 && (args[0] == "-v" || args[0] == "--version")
 }
 
-func dispatchCommand(args []string, stdout io.Writer) error {
+func dispatchCommand(args []string, stdout, stderr io.Writer) error {
 	command := args[0]
 	rest := args[1:]
 	switch command {
@@ -68,6 +68,8 @@ func dispatchCommand(args []string, stdout io.Writer) error {
 		return executeCall(command, rest, stdout)
 	case "live":
 		return executeLive(rest, stdout)
+	case "draw":
+		return executeDraw(rest, stdout, stderr)
 	case "update":
 		if len(rest) != 0 {
 			return fmt.Errorf("unexpected argument %q", rest[0])
