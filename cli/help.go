@@ -71,6 +71,16 @@ func helpText(command, lang string) string {
 		return formatHelp(lang, "sillo update", []helpItem{
 			{"sillo update", "用发布包替换当前的 sillo。先从 https://www.sillo.work/download 取，不通再从 GitHub 取。已经是这个版本时不替换。", "Replace the current sillo with a release archive. It tries https://www.sillo.work/download first, then GitHub. It does not replace the binary when that version is already installed."},
 		})
+	case "test":
+		schemaLead := "The JSON Schema of the test file follows."
+		exampleLead := "An example that can be edited follows."
+		if lang == "zh" {
+			schemaLead = "下面是这份测试文件的 JSON Schema。"
+			exampleLead = "下面是一份可以改的例子。"
+		}
+		return formatHelp(lang, "sillo test <file>", []helpItem{
+			{"<file>", "一份测试文件。里面的 cases 按顺序运行。", "A test file. Its cases run in order."},
+		}) + schemaLead + "\n\n" + testSchema + "\n\n" + exampleLead + "\n\n" + testExample + "\n"
 	default:
 		return formatHelp(lang, "", []helpItem{
 			{"sillo run", "按这一次的配置编译并启动一张 IR JSON 图或一份组件。", "Compile and start an IR JSON graph or a component file with this run's config."},
@@ -80,6 +90,7 @@ func helpText(command, lang string) string {
 			{"sillo suspend", "暂停还活着的运行。原来的进程继续，直到运行结束。", "Suspend a live run. The original process continues until the run finishes."},
 			{"sillo live", "列出这个图还活着的 RunId。", "List the RunIds that are still live for this graph."},
 			{"sillo draw", "把一张 IR JSON 图或一份组件画成 DOT，本机有 dot 时再画成 SVG。", "Draw an IR JSON graph or a component as DOT, and as SVG when dot is installed."},
+			{"sillo test", "按测试文件把每一次跑完，并报告过没过。", "Run each case in a test file and report whether it passed."},
 			{"sillo builtins", "列出已注册的 actor、router 和 resource，也可以查看其中一条怎么用。", "List registered actors, routers, and resources, or show how to use one."},
 			{"sillo catalog", "把这一版二进制里的内置 catalog 写成 JSON。可以只写一条。", "Write this binary's builtin catalog as JSON, or just one entry."},
 			{"sillo update", "用发布包替换当前的 sillo。", "Replace the current sillo with a release archive."},

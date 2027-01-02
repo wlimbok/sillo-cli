@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4 - 2027-01-03
+
+- `sillo run` 可以启动一份组件。顶层有 `root` 且没有 `entry` 就是组件。壳上的开始和结束事件不写出，组件内子图带节点路径的开始和结束留下。编译错误不带壳节点的名字。
+- `sillo test <file>` 按测试文件里的 cases 顺序运行。标准错误每行一个结果，标准输出一份 JSON。case 没过时退出码仍是 0。不读 `config.json` 和 `setting.json`，不写 `runs/`。JSON 数字按值比较。同名事件的字段不在同一条上时，按每个字段报告。
+
+## 0.1.4 - 2027-01-03
+
+- `sillo run` can start a component file. A root without an entry is a component. Shell start and end events are omitted. A subgraph's start and end stay when they carry a node path. Compile errors do not name the shell node.
+- `sillo test <file>` runs the cases in a test file in order. Each result is one line on standard error, and standard output is one JSON report. A failed case still exits 0. It does not read `config.json` or `setting.json`, and it does not write `runs/`. JSON numbers match by value. Fields split across same-name events are reported per field.
+
 ## 0.1.3 - 2027-01-02
 
 - 仓库和模块路径是 `github.com/wlimbok/sillo-cli`。依赖 sillo v0.1.6。

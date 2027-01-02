@@ -40,12 +40,13 @@ sillo cancel <graph> [--run <runId>]
 sillo suspend <graph> [--run <runId>]
 sillo live <graph>
 sillo draw <graph>
+sillo test <file>
 sillo builtins [id] [--lang zh|en]
 sillo catalog [id]
 sillo update
 ```
 
-`-h` and `--help` print the same text. Help and `builtins` are English unless `--lang zh` is set. `--lang en` is English. The terminal language is ignored, and the choice is not stored in `setting.json`. `catalog` still prints the full JSON, with Chinese in `i18n.zh-CN` and English in the field text.
+`-h` and `--help` print the same text. Help, `builtins`, and `sillo test -h` are English unless `--lang zh` is set. `--lang en` is English. The terminal language is ignored, and the choice is not stored in `setting.json`. `catalog` still prints the full JSON, with Chinese in `i18n.zh-CN` and English in the field text.
 
 `run` compiles the graph and starts it. Events are one JSON object per line on standard output. Without `--config`, it uses `<graph dir>/config.json` when that file exists, otherwise `{}`. A `--config` path is opened from the directory where you ran the command.
 
@@ -59,6 +60,41 @@ sillo run <graph> --config runs/<RunId>/config.json
 
 `sillo draw` writes DOT beside the graph or component file, and SVG when `dot` is installed. `entry` compiles the graph. `root` without `entry` validates the component. A nested component or subgraph stays one node. It does not start a run.
 
+`sillo test <file>` runs every case in a test file, in order. It does not read `config.json` or `setting.json`, it does not resume a run, and it does not post mail. It does not write `runs/`. Each case prints `<name> passed` or `<name> failed` on standard error. Standard output is one JSON report and a newline. `passed` is true only when every case passed. A case that failed still exits 0, and later cases still run. The exit code is the command itself: a written report exits 0. If the file cannot be opened, is not one JSON value, `cases` is empty, a `name` is empty or duplicated, a forbidden config field is set, or `slot` is not an object, the command fails, standard output is empty, and no case runs. With no file, standard error is `test file is required`.
+
+`file` is a graph or a component. A relative path is relative to the test file, not the working directory. `config` is that case's Launch config. Omitted means `{}`. `threadId`, `checkpointId`, `resumeInput`, `resumeMails`, and `checkpointPolicy` are not allowed.
+
+`expect.status` is required. It is the `__EOF__` `data.status`: `completed`, `failed`, `nodeFailed`, `suspended`, `idle`, or `canceled`. `expect.events` is optional. Each written event must match at least one actual event. Extra events do not fail the case. The name must match, and every written `data` and `meta` field must match. Omitted fields are not compared. Objects compare only the listed keys. Arrays must be equal as a whole. A name alone matches any event of that name, so extra events of that name do not fail the case. Same-name events are told apart by a written field such as `meta._executor`. Do not write `_run_id`, `_task_id`, or `_op_id`. They change on every run and are compared literally.
+
+`sillo test -h` prints the usage, one sentence, the JSON Schema, and the example below. `--lang zh` changes the sentence only.
+
+```json
+{
+  "cases": [
+    {
+      "name": "delivers",
+      "file": "graph.json",
+      "config": {
+        "input": {
+          "text": "hi"
+        }
+      },
+      "expect": {
+        "status": "completed",
+        "events": [
+          {
+            "name": "__TASKEND__",
+            "meta": {
+              "_executor": "done"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
 `sillo builtins` lists this binary's actors, routers, and resources by id, or shows how to use one id. Omit the id to list them. `sillo catalog` writes the builtin catalog as JSON, or just the entry for one id. Neither command reads `setting.json` or starts a run.
 
 `sillo update` replaces this binary with the latest release. It tries https://www.sillo.work/download first, then GitHub. It does not replace the file when that version is already installed. `sillo -v` and `sillo --version` print the version. A source build prints `dev` and `sillo update` still installs the latest release. A release binary sets the version with `-X github.com/wlimbok/sillo-cli/cli.Version=<tag>`.
@@ -67,7 +103,7 @@ A graph or component node may use `ref` to load another JSON file. The path is r
 
 ## Tool settings
 
-`run` reads `~/.sillo/setting.json` and `<graph dir>/.sillo/setting.json`. These files configure the command, not the graph's Launch config. A missing file is an empty layer. The local file replaces the same field, and an omitted local field keeps the global value. Arrays are replaced as a whole, not joined. `checkpoint` and `events` merge by their own fields. Unknown fields are ignored. If a file cannot be opened, is not valid JSON, or gives a listed field the wrong type, `run` fails and does not start. `post`, `frames`, `cancel`, `suspend`, `live`, `draw`, `builtins`, `catalog`, and help do not read these files.
+`run` reads `~/.sillo/setting.json` and `<graph dir>/.sillo/setting.json`. These files configure the command, not the graph's Launch config. A missing file is an empty layer. The local file replaces the same field, and an omitted local field keeps the global value. Arrays are replaced as a whole, not joined. `checkpoint` and `events` merge by their own fields. Unknown fields are ignored. If a file cannot be opened, is not valid JSON, or gives a listed field the wrong type, `run` fails and does not start. `post`, `frames`, `cancel`, `suspend`, `live`, `draw`, `builtins`, `catalog`, `test`, and help do not read these files.
 
 - `noPersist` is a boolean. Omitted or `false` writes checkpoints and `runs/<RunId>/config.json` and `events.jsonl`. `true` does not pass a file store, and does not write checkpoints, `config.json`, or `events.jsonl`. Events that remain still go to standard output. `runs/<RunId>/socket` stays open, so `post`, `frames`, `cancel`, `suspend`, and `live` can reach this run while it is alive. `checkpoint.limit` and `events.noPersist` do nothing in this mode. Existing `runs/` and `checkpoints/` are left in place. `--no-persist` overrides the merged value for this invocation only and does not change either file. No value means `true`. The next argument is the value only when it is the literal `true` or `false`.
 - `checkpoint.limit` is a positive integer. For one `graphId` and `threadId`, only this many newest checkpoints are kept, in write order, and older ones are deleted. Omitted means no limit. Other graphs and other thread ids are not touched. The trim runs after each successful checkpoint write.

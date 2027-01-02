@@ -32,7 +32,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	if len(args) < 1 {
-		fmt.Fprintln(stderr, "usage: sillo run|post|frames|cancel|suspend|live|draw <file>")
+		fmt.Fprintln(stderr, "usage: sillo run|post|frames|cancel|suspend|live|draw|test <file>")
 		fmt.Fprintln(stderr, "       sillo builtins [id]")
 		fmt.Fprintln(stderr, "       sillo catalog [id]")
 		fmt.Fprintln(stderr, "       sillo update")
@@ -53,7 +53,7 @@ func helpCommand(args []string) (string, bool) {
 		switch arg {
 		case "-h", "--help":
 			asked = true
-		case "run", "post", "frames", "cancel", "suspend", "live", "draw", "builtins", "catalog", "update":
+		case "run", "post", "frames", "cancel", "suspend", "live", "draw", "builtins", "catalog", "update", "test":
 			if command == "" {
 				command = arg
 			}
@@ -143,6 +143,8 @@ func dispatchCommand(args []string, language string, stdout, stderr io.Writer) e
 			return fmt.Errorf("unexpected argument %q", rest[0])
 		}
 		return executeUpdate(stdout)
+	case "test":
+		return executeTest(rest, stdout, stderr)
 	default:
 		return fmt.Errorf("unknown command %q", command)
 	}

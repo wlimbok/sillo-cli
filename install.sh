@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-version="${SILLO_VERSION:-v0.1.3}"
+version="${SILLO_VERSION:-v0.1.4}"
 repo="wlimbok/sillo-cli"
 
 os=$(uname -s)
