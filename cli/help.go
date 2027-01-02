@@ -11,8 +11,8 @@ type helpItem struct {
 func helpText(command, lang string) string {
 	switch command {
 	case "run":
-		return formatHelp(lang, "sillo run <graph> [--config <path>] [--no-persist [true|false]] [--thread-id <id>] [--checkpoint-id <id>] [--input <json>] [--mails <json>] [--resume-input <json>] [--resume-mails <json>] [--meta <json>] [--slot <json>] [--execution-policy <json>] [--checkpoint-policy <json>]", []helpItem{
-			{"<graph>", "图文件。确定图目录和图内容。", "Graph file. Selects the graph directory and the graph."},
+		return formatHelp(lang, "sillo run <file> [--config <path>] [--no-persist [true|false]] [--thread-id <id>] [--checkpoint-id <id>] [--input <json>] [--mails <json>] [--resume-input <json>] [--resume-mails <json>] [--meta <json>] [--slot <json>] [--execution-policy <json>] [--checkpoint-policy <json>]", []helpItem{
+			{"<file>", "一份图或组件。有 entry 是图。有 root 且没有 entry 是组件。", "A graph or a component file. An entry is a graph. A root without an entry is a component."},
 			{"--config <path>", "这一次的 Launch 配置。不传时，图目录有 config.json 就用它，没有则是 {}。传了就按发出命令时的工作目录打开。", "Launch config for this run. When omitted, use config.json in the graph directory if it exists, otherwise {}. When passed, open it from the working directory where the command was issued."},
 			{"--no-persist [true|false]", "这一次是否完全不持久化。不带值就是 true。不改 setting.json。", "Whether this run skips persistence. With no value, it is true. It does not change setting.json."},
 			{"--thread-id <id>", "覆盖这一次的 threadId。没写就空着传给 Launch，不用图 id。", "Overrides threadId for this run. When omitted, Launch receives it empty. The graph id is not used."},
@@ -59,13 +59,13 @@ func helpText(command, lang string) string {
 			{"<graph>", "图或组件文件。有 entry 就编译这张图；有 root 且没有 entry 就校验这份组件。在同目录写出 DOT；本机有 dot 时再写出 SVG。嵌在里面的组件和子图不展开。", "Graph or component file. entry compiles the graph. root without entry validates the component. Writes DOT beside it, and SVG when dot is installed. Nested components and subgraphs stay one node."},
 		})
 	case "builtins":
-		return formatHelp(lang, "sillo builtins [name] [--lang zh|en]", []helpItem{
-			{"[name]", "一条 builtin 的名字。不写就只列出标题。", "A builtin name. When omitted, only the titles are listed."},
+		return formatHelp(lang, "sillo builtins [id] [--lang zh|en]", []helpItem{
+			{"[id]", "一条 builtin 的 id。不写就列出这些 id。", "A builtin id. When omitted, these ids are listed."},
 			{"--lang zh|en", "这一次帮助和 builtins 的语言。不写就是英文，不看终端语言，也不写入 setting.json。", "Language for this help and for builtins. English when omitted. The terminal language is ignored, and setting.json is not changed."},
 		})
 	case "catalog":
-		return formatHelp(lang, "sillo catalog [name]", []helpItem{
-			{"[name]", "一条 builtin 的名字。不写就写出整份 catalog。", "A builtin name. When omitted, the whole catalog is written."},
+		return formatHelp(lang, "sillo catalog [id]", []helpItem{
+			{"[id]", "一条 builtin 的 id。不写就写出整份 catalog。", "A builtin id. When omitted, the whole catalog is written."},
 		})
 	case "update":
 		return formatHelp(lang, "sillo update", []helpItem{
@@ -73,7 +73,7 @@ func helpText(command, lang string) string {
 		})
 	default:
 		return formatHelp(lang, "", []helpItem{
-			{"sillo run", "按这一次的配置编译并启动一张 IR JSON 图。", "Compile and start an IR JSON graph with this run's config."},
+			{"sillo run", "按这一次的配置编译并启动一张 IR JSON 图或一份组件。", "Compile and start an IR JSON graph or a component file with this run's config."},
 			{"sillo post", "向还活着的运行投递邮件。", "Deliver mail to a live run."},
 			{"sillo frames", "查看还活着的运行的 frame。", "Show frames of a live run."},
 			{"sillo cancel", "取消还活着的运行。原来的进程继续，直到运行结束。", "Cancel a live run. The original process continues until the run finishes."},

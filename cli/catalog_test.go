@@ -163,11 +163,11 @@ func TestBuiltinHelp(t *testing.T) {
 		t.Fatal(out.String())
 	}
 	out = bytesBuffer{}
-	if code := Main([]string{"builtins", "-h", "extra"}, &out, &bytesBuffer{}); code != 0 || !strings.Contains(out.String(), "When omitted, only the titles are listed.") || strings.Contains(out.String(), "不写就只列出标题。") {
+	if code := Main([]string{"builtins", "-h", "extra"}, &out, &bytesBuffer{}); code != 0 || !strings.Contains(out.String(), "When omitted, these ids are listed.") || strings.Contains(out.String(), "不写就列出这些 id。") {
 		t.Fatal(out.String())
 	}
 	out = bytesBuffer{}
-	if code := Main([]string{"builtins", "-h", "--lang", "zh", "extra"}, &out, &bytesBuffer{}); code != 0 || !strings.Contains(out.String(), "不写就只列出标题。") || strings.Contains(out.String(), "When omitted, only the titles are listed.") {
+	if code := Main([]string{"builtins", "-h", "--lang", "zh", "extra"}, &out, &bytesBuffer{}); code != 0 || !strings.Contains(out.String(), "不写就列出这些 id。") || strings.Contains(out.String(), "When omitted, these ids are listed.") {
 		t.Fatal(out.String())
 	}
 	out = bytesBuffer{}

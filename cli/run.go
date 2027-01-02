@@ -16,6 +16,71 @@ import (
 	"github.com/wlimbok/sillo/storer"
 )
 
+func componentRunBody(body []byte) ([]byte, bool, error) {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(body, &fields); err != nil {
+		return body, false, nil
+	}
+	if _, ok := fields["root"]; !ok {
+		return body, false, nil
+	}
+	if _, ok := fields["entry"]; ok {
+		return body, false, nil
+	}
+	wrapper := map[string]any{
+		"version": "v1",
+		"entry":   "run-entry",
+		"exit":    "run-exit",
+		"nodes": []any{
+			map[string]any{
+				"name":    "run-entry",
+				"actor":   map[string]any{"id": "Pass"},
+				"options": map[string]any{"next": []any{"run-component", "run-exit"}},
+			},
+			map[string]any{"name": "run-exit", "actor": map[string]any{"id": "Pass"}},
+			map[string]any{"name": "run-component", "component": json.RawMessage(body)},
+		},
+	}
+	raw, err := json.Marshal(wrapper)
+	if err != nil {
+		return nil, false, err
+	}
+	return raw, true, nil
+}
+
+func componentCompileError(err error) error {
+	msg := err.Error()
+	for _, prefix := range []string{
+		"invalid node run-component: invalid component: ",
+		"invalid component run-component: ",
+		"build component run-component: ",
+	} {
+		if strings.HasPrefix(msg, prefix) {
+			return fmt.Errorf("%s", msg[len(prefix):])
+		}
+	}
+	return err
+}
+
+func componentShellEvent(event graph.Event) bool {
+	executor := ""
+	nodePath := false
+	if event.Meta != nil {
+		if value, ok := event.Meta["_executor"]; ok {
+			executor = objects.ValueTo[string](value)
+		}
+		_, nodePath = event.Meta["_node_path"]
+	}
+	switch executor {
+	case "run-entry", "run-exit", graph.START, graph.END:
+		return true
+	}
+	if nodePath {
+		return false
+	}
+	return event.Name == graph.START || event.Name == graph.END
+}
+
 func executeRun(graphPath, configPath string, overrides map[string]json.RawMessage, noPersist *bool, stdout io.Writer) error {
 	graphPath, err := filepath.Abs(graphPath)
 	if err != nil {
@@ -45,8 +110,15 @@ func executeRun(graphPath, configPath string, overrides map[string]json.RawMessa
 		return err
 	}
 	_ = dropRunDirs(graphDir, nil)
+	body, component, err := componentRunBody(body)
+	if err != nil {
+		return err
+	}
 	compiled, err := ir.NewBuiltin().CompileJSON(body)
 	if err != nil {
+		if component {
+			return componentCompileError(err)
+		}
 		return err
 	}
 	cfg := loaded.graphConfig()
@@ -56,7 +128,7 @@ func executeRun(graphPath, configPath string, overrides map[string]json.RawMessa
 		cfg.Storer = store
 	}
 	run := compiled.Launch(cfg)
-	state := &runFiles{raw: loaded.raw, graphDir: graphDir, stdout: stdout, store: store, setting: setting}
+	state := &runFiles{raw: loaded.raw, graphDir: graphDir, stdout: stdout, store: store, setting: setting, component: component}
 	defer state.close()
 	err = run.Range(func(event graph.Event) {
 		state.observe(run, event)
@@ -81,6 +153,7 @@ type runFiles struct {
 	events    *os.File
 	stopSock  func()
 	opened    bool
+	component bool
 	startErr  error
 	configErr error
 }
@@ -118,7 +191,7 @@ func (state *runFiles) observe(run *graph.Run, event graph.Event) {
 	if state.opened && !state.setting.noPersist && !state.setting.eventsNoPersist {
 		sink = state.events
 	}
-	if state.setting.visible(event.Name) {
+	if (!state.component || !componentShellEvent(event)) && state.setting.visible(event.Name) {
 		_ = writeEvent(state.stdout, sink, event)
 	}
 	if !state.opened || state.setting.noPersist || state.store == nil {

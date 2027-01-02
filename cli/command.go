@@ -32,9 +32,9 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	if len(args) < 1 {
-		fmt.Fprintln(stderr, "usage: sillo run|post|frames|cancel|suspend|live|draw <graph>")
-		fmt.Fprintln(stderr, "       sillo builtins [name]")
-		fmt.Fprintln(stderr, "       sillo catalog [name]")
+		fmt.Fprintln(stderr, "usage: sillo run|post|frames|cancel|suspend|live|draw <file>")
+		fmt.Fprintln(stderr, "       sillo builtins [id]")
+		fmt.Fprintln(stderr, "       sillo catalog [id]")
 		fmt.Fprintln(stderr, "       sillo update")
 		return 1
 	}

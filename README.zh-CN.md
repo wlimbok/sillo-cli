@@ -39,6 +39,9 @@ sillo frames <图文件> [--run <RunId>]
 sillo cancel <图文件> [--run <RunId>]
 sillo suspend <图文件> [--run <RunId>]
 sillo live <图文件>
+sillo draw <图文件>
+sillo builtins [id] [--lang zh|en]
+sillo catalog [id]
 sillo update
 ```
 
@@ -54,13 +57,17 @@ sillo run <图文件> --config runs/<RunId>/config.json
 
 `post`、`frames`、`cancel`、`suspend` 连到还活着的进程。只有这张图当前恰好一个活着的 Run 时，才可以不写 `--run`。`live` 把这些 RunId 逐行打出来。
 
+`sillo draw` 在图或组件文件旁边写出 DOT。本机有 `dot` 时再写出 SVG。有 `entry` 就编译这张图。有 `root` 且没有 `entry` 就校验这份组件。嵌在里面的组件和子图仍是一个节点。它不启动运行。
+
+`sillo builtins` 按 id 列出这一版二进制里的 actor、router 和 resource，也可以查看其中一个 id 怎么用。不写 id 就列出这些 id。`sillo catalog` 把内置 catalog 写成 JSON，也可以只写一个 id。这两条都不读 `setting.json`，也不启动运行。
+
 `sillo update` 用最新发布包替换当前这个二进制。先向 https://www.sillo.work/download 取，不通再向 GitHub 取。已经是这个版本时不替换。`sillo -v` 和 `sillo --version` 输出版本。源码构建打印 `dev`，这时 `sillo update` 仍会装上最新发布。发布的二进制用 `-X github.com/wlimbok/sillo-cli/cli.Version=<tag>` 写入版本。
 
 graph 和 component 节点可以用 `ref` 引用另一份 JSON。相对路径相对于写出这个 `ref` 的那份文件。
 
 ## 工具行为
 
-`run` 读取 `~/.sillo/setting.json` 和图目录下的 `.sillo/setting.json`。这两份配置的是命令自己的行为，不是这张图的 Launch 配置。文件不存在就当这一层是空的。本地写了的字段覆盖全局的同名字段，本地没写的字段沿用全局。数组整段替换，不把两边拼起来。`checkpoint` 和 `events` 按各自的字段合并。没列出的字段忽略。文件打不开、JSON 不合法，或列出的字段类型不对时，`run` 失败，不启动。`post`、`frames`、`cancel`、`suspend`、`live` 和帮助不读这两份文件。
+`run` 读取 `~/.sillo/setting.json` 和图目录下的 `.sillo/setting.json`。这两份配置的是命令自己的行为，不是这张图的 Launch 配置。文件不存在就当这一层是空的。本地写了的字段覆盖全局的同名字段，本地没写的字段沿用全局。数组整段替换，不把两边拼起来。`checkpoint` 和 `events` 按各自的字段合并。没列出的字段忽略。文件打不开、JSON 不合法，或列出的字段类型不对时，`run` 失败，不启动。`post`、`frames`、`cancel`、`suspend`、`live`、`draw`、`builtins`、`catalog` 和帮助不读这两份文件。
 
 - `noPersist` 是布尔值。没写或为 `false` 时，写检查点，以及 `runs/<RunId>/` 里的 `config.json` 和 `events.jsonl`。为 `true` 时，不传文件存储，不写检查点，也不写 `config.json` 和 `events.jsonl`。留下的事件仍写到标准输出。`runs/<RunId>/socket` 仍然打开，运行期间 `post`、`frames`、`cancel`、`suspend`、`live` 照常找到这次运行。这时 `checkpoint.limit` 和 `events.noPersist` 不起作用。已经存在的 `runs/` 和 `checkpoints/` 不删。`--no-persist` 只覆盖这一次合并后的值，不改这两份文件。不带值就是 `true`。下一个参数只有字面 `true` 或 `false` 才当作它的值。
 - `checkpoint.limit` 是正整数。同一个 `graphId` 加 `threadId` 只保留最近这么多份检查点，按写入顺序留下最新的，更早的删掉。没写就不限制。不动别的图和其他 `threadId`。每次成功写下检查点后按这个数裁。
