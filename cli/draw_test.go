@@ -25,8 +25,8 @@ func TestDrawDOTMarksNodesAndEdges(t *testing.T) {
 			{Name: "side", Actor: &ir.ActorSpec{Id: "Pass"}},
 			{Name: "lock", Actor: &ir.ActorSpec{Id: "AcquireMutex"}},
 			{Name: "begin", Actor: &ir.ActorSpec{Id: "START"}},
-			{Name: "sub", Graph: &ir.GraphSpec{Inline: &ir.Spec{Nodes: []ir.NodeSpec{{Name: "hidden-inner"}}}}},
-			{Name: "box", Component: &ir.ComponentSpec{Id: "Piece", Inline: &ir.IslandSpec{Nodes: []ir.NodeSpec{{Name: "leaf"}}}}},
+			{Name: "sub", Graph: &ir.Spec{Nodes: []ir.NodeSpec{{Name: "hidden-inner"}}}},
+			{Name: "box", Component: &ir.ComponentSpec{Nodes: []ir.NodeSpec{{Name: "leaf"}}}},
 		},
 	}
 	dot := graphDOT(spec)
@@ -50,6 +50,8 @@ func TestDrawDOTMarksNodesAndEdges(t *testing.T) {
 		`arrowhead=onormal`,
 		`"box"`,
 		`"sub"`,
+		`<B>Subgraph</B>`,
+		`<B>Component</B>`,
 	} {
 		if !strings.Contains(dot, want) {
 			t.Errorf("missing %s\n%s", want, dot)
@@ -256,11 +258,11 @@ const drawComponentJSON = `{
   "root": "gate",
   "nodes": [
     {"name": "gate", "actor": {"id": "Pass"}, "options": {"dock": true, "next": ["inner", "sub"]}},
-    {"name": "inner", "component": {"inline": {"root": "hidden-root", "nodes": [
+    {"name": "inner", "component": {"root": "hidden-root", "nodes": [
       {"name": "hidden-root", "actor": {"id": "Pass"}, "options": {"dock": true, "next": ["hidden-leaf"]}},
       {"name": "hidden-leaf", "actor": {"id": "Pass"}}
-    ]}}},
-    {"name": "sub", "graph": {"inline": {
+    ]}},
+    {"name": "sub", "graph": {
       "version": "v1",
       "id": "inner-graph",
       "entry": "s",
@@ -270,7 +272,7 @@ const drawComponentJSON = `{
         {"name": "s", "actor": {"id": "Pass"}, "options": {"next": ["t"]}},
         {"name": "t", "actor": {"id": "Pass"}}
       ]
-    }}}
+    }}
   ]
 }
 `

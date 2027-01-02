@@ -6,7 +6,7 @@
 
 ## 节点
 
-节点上同时写节点名和类型。节点名是它在图里的名字。类型是它的类型名，没有类型的写成 `custom`。同一种类型可以出现多次，靠节点名区分。节点名在上，字号只比类型名略小、字重正常、颜色更淡。类型名在下，是主文字，字号更大、字重更重。形状按下面的表，不按类型名：`custom` 的 router 仍是菱形，`custom` 的 dock 仍涂黄。资源节点没有单独的形状，按其他节点画。
+节点上同时写节点名和类型。节点名是它在图里的名字。类型是它的类型名，没有类型的写成 `Custom`。子图没有 `id` 时类型名是 `Subgraph`，组件的类型名是 `Component`。同一种类型可以出现多次，靠节点名区分。节点名在上，字号只比类型名略小、字重正常、颜色更淡。类型名在下，是主文字，字号更大、字重更重。形状按下面的表，不按类型名：`Custom` 的 router 仍是菱形，`Custom` 的 dock 仍涂黄。资源节点没有单独的形状，按其他节点画。
 
 每张编译成功的图都有 START 和 END。它们不是 JSON 里写的节点。START 用实线接到 `entry`，`exit` 用实线接到 END。两个都是黑圆，只写 START 或 END，不写节点名，也不按 dock 涂黄。`entryKeymap` 和 `exitKeymap` 打在这条已经有的实线上时，不再另画点线。子图和 Component 在父图里仍是一个节点，不画出它们内部。另画一张子图时才画那张子图自己的 START 和 END。另画一份组件时画这份组件自己的节点和边，不画 START 和 END；里面嵌的组件和子图同样不展开。
 
@@ -27,7 +27,7 @@
 
 ## Component
 
-Component 在父图里只占一个圆形节点，不展开内部。节点名是它在父图里的名字，类型名是 Component 的短名。内部节点和内部边不画。要画内部时另画这份组件，不把它摊进父图，也不画 START 和 END。接到这个节点的边按边的规范画，蓝色只到这个圆。
+Component 在父图里只占一个圆形节点，不展开内部。节点名是它在父图里的名字，类型名是 `Component`。内部节点和内部边不画。要画内部时另画这份组件，不把它摊进父图，也不画 START 和 END。接到这个节点的边按边的规范画，蓝色只到这个圆。
 
 ## 边
 
@@ -47,7 +47,7 @@ The background is white. Nodes do not overlap, and a gap is kept between them. T
 
 ## Nodes
 
-A node shows both its name and its type. The name is the node's name in the graph. The type is its type name, and a node with no type is labeled `custom`. The same type may appear more than once; the name distinguishes those nodes. The name sits above: only a little smaller than the type, regular weight, and lighter. The type sits below and is the primary text: larger and heavier. The shape comes from the table below, not from the type name: a `custom` router is still a diamond, and a `custom` dock is still yellow. A resource has no shape of its own; draw it as any other node.
+A node shows both its name and its type. The name is the node's name in the graph. The type is its type name, and a node with no type is labeled `Custom`. A subgraph with no `id` is labeled `Subgraph`. A component is labeled `Component`. The same type may appear more than once; the name distinguishes those nodes. The name sits above: only a little smaller than the type, regular weight, and lighter. The type sits below and is the primary text: larger and heavier. The shape comes from the table below, not from the type name: a `Custom` router is still a diamond, and a `Custom` dock is still yellow. A resource has no shape of its own; draw it as any other node.
 
 Every graph that compiles has START and END. They are not nodes written in the JSON. START has a solid edge to `entry`, and `exit` has a solid edge to END. Both are black circles. They show only START or END, with no node name, and the dock rule does not recolor them. An `entryKeymap` or `exitKeymap` on that existing solid edge is not drawn again as a dotted line. A subgraph or Component stays one node in the parent diagram; do not draw its inside. A subgraph's own START and END appear only when that subgraph is drawn on its own. Drawing a component file draws that component's own nodes and edges, with no START or END, and a component or subgraph nested inside it stays one node.
 
@@ -68,7 +68,7 @@ Yellow means dock. It is not a node kind, and it does not change the shape. A do
 
 ## Component
 
-A Component is one circular node in the parent diagram. Do not expand its inside. The name is its name in the parent graph. The type is the Component's short name. Do not draw its inner nodes or inner edges. Draw the component file itself when its inside is needed. That diagram has no START or END. Edges that reach this node follow the edge rules. Blue stops at this circle.
+A Component is one circular node in the parent diagram. Do not expand its inside. The name is its name in the parent graph. The type is `Component`. Do not draw its inner nodes or inner edges. Draw the component file itself when its inside is needed. That diagram has no START or END. Edges that reach this node follow the edge rules. Blue stops at this circle.
 
 ## Edges
 

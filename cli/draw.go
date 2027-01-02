@@ -325,7 +325,7 @@ func drawSource(body []byte) (string, error) {
 }
 
 func componentSource(body []byte) (string, error) {
-	var island ir.IslandSpec
+	var island ir.ComponentSpec
 	if err := json.Unmarshal(body, &island); err != nil {
 		return "", err
 	}
@@ -352,7 +352,7 @@ func compileComponent(body []byte) error {
 				"options": map[string]any{"next": []any{"draw-exit"}},
 			},
 			map[string]any{"name": "draw-exit", "actor": map[string]any{"id": "Pass"}},
-			map[string]any{"name": "draw-piece", "component": map[string]any{"inline": json.RawMessage(body)}},
+			map[string]any{"name": "draw-piece", "component": json.RawMessage(body)},
 		},
 	}
 	raw, err := json.Marshal(wrapper)
@@ -365,8 +365,8 @@ func compileComponent(body []byte) error {
 	}
 	msg := err.Error()
 	for _, prefix := range []string{
-		"invalid node draw-piece: invalid inline component: ",
-		"invalid inline component draw-piece: ",
+		"invalid node draw-piece: invalid component: ",
+		"invalid component draw-piece: ",
 		"build component draw-piece: ",
 	} {
 		if strings.HasPrefix(msg, prefix) {
@@ -376,7 +376,7 @@ func compileComponent(body []byte) error {
 	return err
 }
 
-func componentDOT(island *ir.IslandSpec) string {
+func componentDOT(island *ir.ComponentSpec) string {
 	return pictureDOT(&ir.Spec{Nodes: island.Nodes, AsyncBook: island.AsyncBook}, false, island.Root)
 }
 
@@ -608,12 +608,14 @@ func nodeType(node ir.NodeSpec) string {
 		return node.Router.Id
 	case node.Graph != nil && node.Graph.Id != "":
 		return node.Graph.Id
-	case node.Component != nil && node.Component.Id != "":
-		return node.Component.Id
+	case node.Graph != nil:
+		return "Subgraph"
+	case node.Component != nil:
+		return "Component"
 	case node.Resource != nil && node.Resource.Id != "":
 		return node.Resource.Id
 	default:
-		return "custom"
+		return "Custom"
 	}
 }
 

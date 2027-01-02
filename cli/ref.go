@@ -48,14 +48,18 @@ func expandValue(value any, dir string, stack []string) (any, error) {
 	switch value := value.(type) {
 	case map[string]any:
 		if graph, ok := value["graph"].(map[string]any); ok {
-			if err := expandGraphField(graph, dir, stack); err != nil {
+			replaced, err := expandGraphField(graph, dir, stack)
+			if err != nil {
 				return nil, err
 			}
+			value["graph"] = replaced
 		}
 		if component, ok := value["component"].(map[string]any); ok {
-			if err := expandComponentField(component, dir, stack); err != nil {
+			replaced, err := expandComponentField(component, dir, stack)
+			if err != nil {
 				return nil, err
 			}
+			value["component"] = replaced
 		}
 		for key, child := range value {
 			if key == "graph" || key == "component" {
@@ -82,63 +86,48 @@ func expandValue(value any, dir string, stack []string) (any, error) {
 	}
 }
 
-func expandGraphField(spec map[string]any, dir string, stack []string) error {
-	_, hasRef := spec["ref"]
-	_, hasInline := spec["inline"]
-	if hasRef {
-		if nonBlankID(spec["id"]) || hasInline {
-			return fmt.Errorf("graph ref conflicts with id or inline")
-		}
-		if _, ok := spec["config"]; ok {
-			return fmt.Errorf("graph ref does not accept config")
+func expandGraphField(spec map[string]any, dir string, stack []string) (any, error) {
+	if _, hasRef := spec["ref"]; hasRef {
+		if len(spec) != 1 {
+			return nil, fmt.Errorf("graph ref conflicts with other fields")
 		}
 		loaded, err := loadRef(dir, spec["ref"], stack)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		spec["inline"] = loaded
-		delete(spec, "ref")
-		return nil
-	}
-	if inline, ok := spec["inline"].(map[string]any); ok {
-		if _, err := expandValue(inline, dir, stack); err != nil {
-			return err
+		if _, ok := loaded.(map[string]any); !ok {
+			return nil, fmt.Errorf("graph file is not an object")
 		}
+		return loaded, nil
 	}
-	return nil
+	if _, err := expandValue(spec, dir, stack); err != nil {
+		return nil, err
+	}
+	return spec, nil
 }
 
-func expandComponentField(spec map[string]any, dir string, stack []string) error {
-	_, hasRef := spec["ref"]
-	_, hasInline := spec["inline"]
-	if hasRef {
-		if nonBlankID(spec["id"]) || hasInline {
-			return fmt.Errorf("component ref conflicts with id or inline")
-		}
-		if _, ok := spec["config"]; ok {
-			return fmt.Errorf("component ref does not accept config")
+func expandComponentField(spec map[string]any, dir string, stack []string) (any, error) {
+	if _, hasRef := spec["ref"]; hasRef {
+		if len(spec) != 1 {
+			return nil, fmt.Errorf("component ref conflicts with other fields")
 		}
 		loaded, err := loadRef(dir, spec["ref"], stack)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		body, ok := loaded.(map[string]any)
 		if !ok {
-			return fmt.Errorf("component file is not an object")
+			return nil, fmt.Errorf("component file is not an object")
 		}
 		if err := componentFileShape(body); err != nil {
-			return err
+			return nil, err
 		}
-		spec["inline"] = body
-		delete(spec, "ref")
-		return nil
+		return body, nil
 	}
-	if inline, ok := spec["inline"].(map[string]any); ok {
-		if _, err := expandValue(inline, dir, stack); err != nil {
-			return err
-		}
+	if _, err := expandValue(spec, dir, stack); err != nil {
+		return nil, err
 	}
-	return nil
+	return spec, nil
 }
 
 func componentFileShape(body map[string]any) error {
@@ -187,9 +176,4 @@ func resolveRef(dir string, value any) (string, error) {
 		return "", err
 	}
 	return filepath.Clean(abs), nil
-}
-
-func nonBlankID(value any) bool {
-	text, ok := value.(string)
-	return ok && strings.TrimSpace(text) != ""
 }
