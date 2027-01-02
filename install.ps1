@@ -1,7 +1,7 @@
 & {
   $ErrorActionPreference = 'Stop'
   try {
-    $version = 'v0.1.2'
+    $version = 'v0.1.3'
     if ($env:SILLO_VERSION) { $version = $env:SILLO_VERSION }
     $repo = 'wlimbok/sillo-cli'
 

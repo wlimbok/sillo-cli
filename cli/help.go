@@ -8,10 +8,10 @@ type helpItem struct {
 	en    string
 }
 
-func helpText(command string) string {
+func helpText(command, lang string) string {
 	switch command {
 	case "run":
-		return formatHelp("sillo run <graph> [--config <path>] [--no-persist [true|false]] [--thread-id <id>] [--checkpoint-id <id>] [--input <json>] [--mails <json>] [--resume-input <json>] [--resume-mails <json>] [--meta <json>] [--slot <json>] [--execution-policy <json>] [--checkpoint-policy <json>]", []helpItem{
+		return formatHelp(lang, "sillo run <graph> [--config <path>] [--no-persist [true|false]] [--thread-id <id>] [--checkpoint-id <id>] [--input <json>] [--mails <json>] [--resume-input <json>] [--resume-mails <json>] [--meta <json>] [--slot <json>] [--execution-policy <json>] [--checkpoint-policy <json>]", []helpItem{
 			{"<graph>", "图文件。确定图目录和图内容。", "Graph file. Selects the graph directory and the graph."},
 			{"--config <path>", "这一次的 Launch 配置。不传时，图目录有 config.json 就用它，没有则是 {}。传了就按发出命令时的工作目录打开。", "Launch config for this run. When omitted, use config.json in the graph directory if it exists, otherwise {}. When passed, open it from the working directory where the command was issued."},
 			{"--no-persist [true|false]", "这一次是否完全不持久化。不带值就是 true。不改 setting.json。", "Whether this run skips persistence. With no value, it is true. It does not change setting.json."},
@@ -27,7 +27,7 @@ func helpText(command string) string {
 			{"--checkpoint-policy <json>", "覆盖这一次的 checkpointPolicy。", "Overrides checkpointPolicy for this run."},
 		})
 	case "post":
-		return formatHelp("sillo post <graph> [--run <runId>] --target <target> --mails <json> [--run-id <runId>]", []helpItem{
+		return formatHelp(lang, "sillo post <graph> [--run <runId>] --target <target> --mails <json> [--run-id <runId>]", []helpItem{
 			{"<graph>", "图文件。确定图目录，并看出当前有几个还活着的进程。", "Graph file. Selects the graph directory and which processes are live."},
 			{"--run <runId>", "进程的 RunId，来自事件 meta 的 _run_id。不写时，只有一个活进程就用它，没有或多个就报错。", "Process RunId, from the event meta _run_id. When omitted, use the only live process. If there are none or several, the command fails."},
 			{"--target <target>", "Post 的目标。", "Target passed to Post."},
@@ -35,43 +35,44 @@ func helpText(command string) string {
 			{"--run-id <runId>", "方法的 runId，选择进程内部的层。不写就是空字符串，表示这次 Launch 的这一层。", "The method's runId. It selects a layer inside the process. When omitted, the empty string means the layer of this Launch."},
 		})
 	case "frames":
-		return formatHelp("sillo frames <graph> [--run <runId>] [--run-id <runId>]", []helpItem{
+		return formatHelp(lang, "sillo frames <graph> [--run <runId>] [--run-id <runId>]", []helpItem{
 			{"<graph>", "图文件。确定图目录，并看出当前有几个还活着的进程。", "Graph file. Selects the graph directory and which processes are live."},
 			{"--run <runId>", "进程的 RunId，来自事件 meta 的 _run_id。不写时，只有一个活进程就用它，没有或多个就报错。", "Process RunId, from the event meta _run_id. When omitted, use the only live process. If there are none or several, the command fails."},
 			{"--run-id <runId>", "方法的 runId，选择进程内部的层。不写就是空字符串，表示这次 Launch 的这一层。", "The method's runId. It selects a layer inside the process. When omitted, the empty string means the layer of this Launch."},
 		})
 	case "cancel":
-		return formatHelp("sillo cancel <graph> [--run <runId>]", []helpItem{
+		return formatHelp(lang, "sillo cancel <graph> [--run <runId>]", []helpItem{
 			{"<graph>", "图文件。确定图目录，并看出当前有几个还活着的进程。", "Graph file. Selects the graph directory and which processes are live."},
 			{"--run <runId>", "进程的 RunId，来自事件 meta 的 _run_id。不写时，只有一个活进程就用它，没有或多个就报错。", "Process RunId, from the event meta _run_id. When omitted, use the only live process. If there are none or several, the command fails."},
 		})
 	case "suspend":
-		return formatHelp("sillo suspend <graph> [--run <runId>]", []helpItem{
+		return formatHelp(lang, "sillo suspend <graph> [--run <runId>]", []helpItem{
 			{"<graph>", "图文件。确定图目录，并看出当前有几个还活着的进程。", "Graph file. Selects the graph directory and which processes are live."},
 			{"--run <runId>", "进程的 RunId，来自事件 meta 的 _run_id。不写时，只有一个活进程就用它，没有或多个就报错。", "Process RunId, from the event meta _run_id. When omitted, use the only live process. If there are none or several, the command fails."},
 		})
 	case "live":
-		return formatHelp("sillo live <graph>", []helpItem{
+		return formatHelp(lang, "sillo live <graph>", []helpItem{
 			{"<graph>", "图文件。确定图目录，列出其中还连得上的 RunId。", "Graph file. Selects the graph directory and lists the RunIds whose sockets still connect."},
 		})
 	case "draw":
-		return formatHelp("sillo draw <graph>", []helpItem{
+		return formatHelp(lang, "sillo draw <graph>", []helpItem{
 			{"<graph>", "图或组件文件。有 entry 就编译这张图；有 root 且没有 entry 就校验这份组件。在同目录写出 DOT；本机有 dot 时再写出 SVG。嵌在里面的组件和子图不展开。", "Graph or component file. entry compiles the graph. root without entry validates the component. Writes DOT beside it, and SVG when dot is installed. Nested components and subgraphs stay one node."},
 		})
 	case "builtins":
-		return formatHelp("sillo builtins [name]", []helpItem{
+		return formatHelp(lang, "sillo builtins [name] [--lang zh|en]", []helpItem{
 			{"[name]", "一条 builtin 的名字。不写就只列出标题。", "A builtin name. When omitted, only the titles are listed."},
+			{"--lang zh|en", "这一次帮助和 builtins 的语言。不写就是英文，不看终端语言，也不写入 setting.json。", "Language for this help and for builtins. English when omitted. The terminal language is ignored, and setting.json is not changed."},
 		})
 	case "catalog":
-		return formatHelp("sillo catalog [name]", []helpItem{
+		return formatHelp(lang, "sillo catalog [name]", []helpItem{
 			{"[name]", "一条 builtin 的名字。不写就写出整份 catalog。", "A builtin name. When omitted, the whole catalog is written."},
 		})
 	case "update":
-		return formatHelp("sillo update", []helpItem{
+		return formatHelp(lang, "sillo update", []helpItem{
 			{"sillo update", "用发布包替换当前的 sillo。先从 https://www.sillo.work/download 取，不通再从 GitHub 取。已经是这个版本时不替换。", "Replace the current sillo with a release archive. It tries https://www.sillo.work/download first, then GitHub. It does not replace the binary when that version is already installed."},
 		})
 	default:
-		return formatHelp("", []helpItem{
+		return formatHelp(lang, "", []helpItem{
 			{"sillo run", "按这一次的配置编译并启动一张 IR JSON 图。", "Compile and start an IR JSON graph with this run's config."},
 			{"sillo post", "向还活着的运行投递邮件。", "Deliver mail to a live run."},
 			{"sillo frames", "查看还活着的运行的 frame。", "Show frames of a live run."},
@@ -82,17 +83,22 @@ func helpText(command string) string {
 			{"sillo builtins", "列出已注册的 actor、router 和 resource，也可以查看其中一条怎么用。", "List registered actors, routers, and resources, or show how to use one."},
 			{"sillo catalog", "把这一版二进制里的内置 catalog 写成 JSON。可以只写一条。", "Write this binary's builtin catalog as JSON, or just one entry."},
 			{"sillo update", "用发布包替换当前的 sillo。", "Replace the current sillo with a release archive."},
+			{"--lang zh|en", "这一次帮助和 builtins 的语言。不写就是英文，不看终端语言，也不写入 setting.json。", "Language for this help and for builtins. English when omitted. The terminal language is ignored, and setting.json is not changed."},
 		})
 	}
 }
 
-func formatHelp(usage string, items []helpItem) string {
+func formatHelp(lang, usage string, items []helpItem) string {
 	var text string
 	if usage != "" {
 		text = usage + "\n\n"
 	}
 	for _, item := range items {
-		text += fmt.Sprintf("%s\n  %s\n  %s\n\n", item.label, item.zh, item.en)
+		line := item.en
+		if lang == "zh" {
+			line = item.zh
+		}
+		text += fmt.Sprintf("%s\n  %s\n\n", item.label, line)
 	}
 	return text
 }

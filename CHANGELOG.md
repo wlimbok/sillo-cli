@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.3 - 2027-01-02
+
+- 仓库和模块路径是 `github.com/wlimbok/sillo-cli`。依赖 sillo v0.1.6。
+- graph 和 component 的 `ref` 只能单独出现。载入后，这个字段的值就是那份文件本身。
+- `sillo draw` 把一张图或一份组件画成 DOT。本机有 `dot` 时再画成 SVG。没有类型的节点写成 `Custom`，没有 `id` 的子图写成 `Subgraph`，组件写成 `Component`。
+- `sillo builtins` 列出这一版的 actor、router 和 resource，也可以查看其中一条怎么用。
+- `sillo catalog` 把这一版二进制里的内置 catalog 写成 JSON。可以只写一条。
+- 帮助和 `builtins` 一次只输出一种语言。不写 `--lang` 是英文，`--lang zh` 是中文，`--lang en` 是英文。不看终端语言，也不写入 `setting.json`。
+
+## 0.1.3 - 2027-01-02
+
+- The repository and module path are `github.com/wlimbok/sillo-cli`. It requires sillo v0.1.6.
+- A graph or component `ref` must be the only field. After it loads, that field is the file itself.
+- `sillo draw` draws a graph or a component as DOT, and as SVG when `dot` is installed. A node with no type is `Custom`, a subgraph with no `id` is `Subgraph`, and a component is `Component`.
+- `sillo builtins` lists this version's actors, routers, and resources, or shows how to use one.
+- `sillo catalog` writes this binary's builtin catalog as JSON, or just one entry.
+- Help and `builtins` print one language. English is the default. `--lang zh` selects Chinese and `--lang en` selects English. The terminal language is ignored, and `setting.json` is not changed.
+
 ## 0.1.2 - 2026-12-29
 
 - `sillo update` 用最新发布包替换当前二进制。先从 https://www.sillo.work/download 取，不通或不是发布包再从 GitHub 取。已经是这个版本时不替换。

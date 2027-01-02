@@ -162,7 +162,7 @@ func TestDrawCompileFailureWritesNothing(t *testing.T) {
 
 func TestDrawHelp(t *testing.T) {
 	var out bytesBuffer
-	if code := Main([]string{"-h"}, &out, &bytesBuffer{}); code != 0 || !strings.Contains(out.String(), "把一张 IR JSON 图或一份组件画成 DOT，本机有 dot 时再画成 SVG。") || !strings.Contains(out.String(), "Draw an IR JSON graph or a component as DOT, and as SVG when dot is installed.") {
+	if code := Main([]string{"-h"}, &out, &bytesBuffer{}); code != 0 || strings.Contains(out.String(), "把一张 IR JSON 图或一份组件画成 DOT，本机有 dot 时再画成 SVG。") || !strings.Contains(out.String(), "Draw an IR JSON graph or a component as DOT, and as SVG when dot is installed.") {
 		t.Fatal(out.String())
 	}
 	out = bytesBuffer{}

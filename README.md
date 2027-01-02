@@ -42,7 +42,7 @@ sillo live <graph>
 sillo update
 ```
 
-`-h` and `--help` print the same text, in Chinese and then English.
+`-h` and `--help` print the same text. Help and `builtins` are English unless `--lang zh` is set. `--lang en` is English. The terminal language is ignored, and the choice is not stored in `setting.json`. `catalog` still prints the full JSON, with Chinese in `i18n.zh-CN` and English in the field text.
 
 `run` compiles the graph and starts it. Events are one JSON object per line on standard output. Without `--config`, it uses `<graph dir>/config.json` when that file exists, otherwise `{}`. A `--config` path is opened from the directory where you ran the command.
 

@@ -36,14 +36,14 @@ func TestHelpIncludesUpdate(t *testing.T) {
 	if code := Main([]string{"-h"}, &out, &bytes.Buffer{}); code != 0 {
 		t.Fatal(code)
 	}
-	if !strings.Contains(out.String(), "sillo update") || !strings.Contains(out.String(), "用发布包替换当前的 sillo。") || !strings.Contains(out.String(), "Replace the current sillo with a release archive.") {
+	if !strings.Contains(out.String(), "sillo update") || strings.Contains(out.String(), "用发布包替换当前的 sillo。") || !strings.Contains(out.String(), "Replace the current sillo with a release archive.") {
 		t.Fatal(out.String())
 	}
 	out.Reset()
 	if code := Main([]string{"update", "-h", "extra"}, &out, &bytes.Buffer{}); code != 0 {
 		t.Fatal(code)
 	}
-	if !strings.Contains(out.String(), "www.sillo.work/download") || !strings.Contains(out.String(), "已经是这个版本时不替换。") {
+	if !strings.Contains(out.String(), "www.sillo.work/download") || strings.Contains(out.String(), "已经是这个版本时不替换。") || !strings.Contains(out.String(), "It does not replace the binary when that version is already installed.") {
 		t.Fatal(out.String())
 	}
 	if code := Main([]string{"update", "extra"}, &bytes.Buffer{}, &bytes.Buffer{}); code == 0 {

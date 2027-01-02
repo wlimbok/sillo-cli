@@ -42,7 +42,7 @@ sillo live <图文件>
 sillo update
 ```
 
-`-h` 和 `--help` 输出同一段文字，先中文，后英文。
+`-h` 和 `--help` 输出同一段文字。帮助和 `builtins` 不写 `--lang` 时是英文，`--lang zh` 是中文，`--lang en` 是英文。不看终端语言，也不写入 `setting.json`。`catalog` 仍输出整份 JSON，中文在 `i18n.zh-CN`，英文在各字段原文里。
 
 `run` 编译并启动这张图。事件在标准输出上一行一个 JSON。不传 `--config` 时，图目录有 `config.json` 就用它，没有则是 `{}`。`--config` 的路径按发出命令时的工作目录打开。
 

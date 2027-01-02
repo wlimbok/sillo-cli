@@ -11,7 +11,7 @@ import (
 	"github.com/wlimbok/sillo/ir"
 )
 
-func executeBuiltins(args []string, stdout io.Writer) error {
+func executeBuiltins(args []string, lang string, stdout io.Writer) error {
 	var name string
 	for _, arg := range args {
 		if len(arg) >= 2 && arg[0] == '-' {
@@ -24,10 +24,10 @@ func executeBuiltins(args []string, stdout io.Writer) error {
 	}
 	catalog := ir.NewBuiltin().Catalog()
 	if name == "" {
-		fmt.Fprint(stdout, builtinList(catalog))
+		fmt.Fprint(stdout, builtinList(catalog, lang))
 		return nil
 	}
-	text, ok := builtinDetail(catalog, name)
+	text, ok := builtinDetail(catalog, name, lang)
 	if !ok {
 		return fmt.Errorf("unknown builtin %q", name)
 	}
@@ -90,10 +90,9 @@ func builtinEntries(catalog ir.Catalog) []builtinEntry {
 	return entries
 }
 
-func builtinList(catalog ir.Catalog) string {
+func builtinList(catalog ir.Catalog, lang string) string {
 	var b strings.Builder
-	b.WriteString("下面是这一版里的 actor、router 和 resource。每条先写名字，再写中文标题和英文标题。\n")
-	b.WriteString("Actors, routers, and resources in this binary. Each entry is a name, then its Chinese title and its English title.\n\n")
+	b.WriteString(textFor(lang, "下面是这一版里的 actor、router 和 resource。每条先写名字，再写标题。\n\n", "Actors, routers, and resources in this binary. Each entry is a name, then its title.\n\n"))
 	last := ""
 	for _, entry := range builtinEntries(catalog) {
 		if entry.kind != last {
@@ -109,12 +108,12 @@ func builtinList(catalog ir.Catalog) string {
 		b.WriteString("  ")
 		b.WriteString(entry.def.Id)
 		b.WriteByte('\n')
-		writeText(&b, "    ", zhText(entry.def, "/title"), entry.def.Title)
+		writeText(&b, "    ", zhText(entry.def, "/title"), entry.def.Title, lang)
 	}
 	return b.String()
 }
 
-func builtinDetail(catalog ir.Catalog, name string) (string, bool) {
+func builtinDetail(catalog ir.Catalog, name, lang string) (string, bool) {
 	var matched []builtinEntry
 	for _, entry := range builtinEntries(catalog) {
 		if entry.def.Id == name {
@@ -129,37 +128,37 @@ func builtinDetail(catalog ir.Catalog, name string) (string, bool) {
 		if i > 0 {
 			b.WriteByte('\n')
 		}
-		writeBuiltin(&b, entry)
+		writeBuiltin(&b, entry, lang)
 	}
 	return b.String(), true
 }
 
-func writeBuiltin(b *strings.Builder, entry builtinEntry) {
+func writeBuiltin(b *strings.Builder, entry builtinEntry, lang string) {
 	b.WriteString(entry.def.Id)
 	b.WriteByte('\n')
 	b.WriteString("  ")
 	b.WriteString(entry.kind)
 	b.WriteByte('\n')
-	writeText(b, "  ", zhText(entry.def, "/title"), entry.def.Title)
+	writeText(b, "  ", zhText(entry.def, "/title"), entry.def.Title, lang)
 	b.WriteByte('\n')
-	writeText(b, "  ", zhText(entry.def, "/description"), entry.def.Description)
+	writeText(b, "  ", zhText(entry.def, "/description"), entry.def.Description, lang)
 	b.WriteByte('\n')
-	writeConfig(b, map[string]any(entry.def.ConfigSchema), entry.def.I18n)
+	writeConfig(b, map[string]any(entry.def.ConfigSchema), entry.def.I18n, lang)
 	b.WriteByte('\n')
-	writeContract(b, entry.def)
+	writeContract(b, entry.def, lang)
 	if entry.kind == "router" {
 		b.WriteByte('\n')
-		writeBranches(b, entry.branches, entry.def.I18n)
+		writeBranches(b, entry.branches, entry.def.I18n, lang)
 	}
 }
 
-func writeConfig(b *strings.Builder, schema map[string]any, i18n map[string]map[string]string) {
+func writeConfig(b *strings.Builder, schema map[string]any, i18n map[string]map[string]string, lang string) {
 	props, _ := schema["properties"].(map[string]any)
 	if len(props) == 0 {
-		b.WriteString("没有要填的值\nNothing to set.\n")
+		b.WriteString(textFor(lang, "没有要填的值\n", "Nothing to set.\n"))
 		return
 	}
-	b.WriteString("配置\n\n")
+	b.WriteString(textFor(lang, "配置\n\n", "Config\n\n"))
 	required := stringSet(schema["required"])
 	names := sortedKeys(props)
 	for i, name := range names {
@@ -170,40 +169,44 @@ func writeConfig(b *strings.Builder, schema map[string]any, i18n map[string]map[
 		b.WriteString("  ")
 		b.WriteString(name)
 		b.WriteByte('\n')
-		writeFieldLines(b, "    ", required[name], prop, i18n, "/configSchema/properties/"+name+"/description")
+		writeFieldLines(b, "    ", required[name], prop, i18n, "/configSchema/properties/"+name+"/description", lang)
 	}
 }
 
-func writeContract(b *strings.Builder, def ir.Definition) {
-	b.WriteString("输入\n\n")
-	writeContractFields(b, def.Contract.Inputs, def.I18n, "/contract/inputs", "没有固定输入", "No fixed inputs.")
+func writeContract(b *strings.Builder, def ir.Definition, lang string) {
+	b.WriteString(textFor(lang, "输入\n\n", "Input\n\n"))
+	writeContractFields(b, def.Contract.Inputs, def.I18n, "/contract/inputs", "没有固定输入", "No fixed inputs.", lang)
 	if def.Contract.AllowCustomInputs {
-		b.WriteString("  节点可以在自己的 contract 里增加输入。\n  A node may add inputs in its own contract.\n")
+		b.WriteString(textFor(lang, "  节点可以在自己的 contract 里增加输入。\n", "  A node may add inputs in its own contract.\n"))
 	} else {
-		b.WriteString("  节点不能在自己的 contract 里增加输入。\n  A node may not add inputs in its own contract.\n")
+		b.WriteString(textFor(lang, "  节点不能在自己的 contract 里增加输入。\n", "  A node may not add inputs in its own contract.\n"))
 	}
-	b.WriteString("\n输出\n\n")
-	writeContractFields(b, def.Contract.Outputs, def.I18n, "/contract/outputs", "没有固定输出", "No fixed outputs.")
+	b.WriteString(textFor(lang, "\n输出\n\n", "\nOutput\n\n"))
+	writeContractFields(b, def.Contract.Outputs, def.I18n, "/contract/outputs", "没有固定输出", "No fixed outputs.", lang)
 	if def.Contract.AllowCustomOutputs {
-		b.WriteString("  节点可以在自己的 contract 里增加输出。\n  A node may add outputs in its own contract.\n")
+		b.WriteString(textFor(lang, "  节点可以在自己的 contract 里增加输出。\n", "  A node may add outputs in its own contract.\n"))
 	} else {
-		b.WriteString("  节点不能在自己的 contract 里增加输出。\n  A node may not add outputs in its own contract.\n")
+		b.WriteString(textFor(lang, "  节点不能在自己的 contract 里增加输出。\n", "  A node may not add outputs in its own contract.\n"))
 	}
-	b.WriteString("\n  增加或收窄的字段写在节点的 contract 上，不能删掉固定的必填字段，也不能自己把不允许增加改成允许。\n")
-	b.WriteString("  Added or narrowed fields are written on the node's contract. Fixed required fields cannot be removed, and a node cannot grant itself permission to add fields.\n")
+	b.WriteString(textFor(lang,
+		"\n  增加或收窄的字段写在节点的 contract 上，不能删掉固定的必填字段，也不能自己把不允许增加改成允许。\n",
+		"\n  Added or narrowed fields are written on the node's contract. Fixed required fields cannot be removed, and a node cannot grant itself permission to add fields.\n",
+	))
 	if len(def.Contract.TypeParams) == 0 {
 		return
 	}
 	names := append([]string(nil), def.Contract.TypeParams...)
 	sort.Strings(names)
-	joined := strings.Join(names, "、")
-	fmt.Fprintf(b, "  类型参数 %s。节点只在 contract.typeArgs 里给这些参数绑定类型，不能另声明类型参数。\n", joined)
+	if lang == "zh" {
+		fmt.Fprintf(b, "  类型参数 %s。节点只在 contract.typeArgs 里给这些参数绑定类型，不能另声明类型参数。\n", strings.Join(names, "、"))
+		return
+	}
 	fmt.Fprintf(b, "  Type parameters %s. The node binds them only in contract.typeArgs and cannot declare new type parameters.\n", strings.Join(names, ", "))
 }
 
-func writeContractFields(b *strings.Builder, fields map[string]ir.FieldDefinition, i18n map[string]map[string]string, prefix, emptyZh, emptyEn string) {
+func writeContractFields(b *strings.Builder, fields map[string]ir.FieldDefinition, i18n map[string]map[string]string, prefix, emptyZh, emptyEn, lang string) {
 	if len(fields) == 0 {
-		fmt.Fprintf(b, "  %s\n  %s\n", emptyZh, emptyEn)
+		fmt.Fprintf(b, "  %s\n", textFor(lang, emptyZh, emptyEn))
 		return
 	}
 	names := sortedKeys(fields)
@@ -233,21 +236,21 @@ func writeContractFields(b *strings.Builder, fields map[string]ir.FieldDefinitio
 		if field.Nullable {
 			zh, en = append(zh, "可以为空"), append(en, "May be empty.")
 		}
-		fmt.Fprintf(b, "    %s\n    %s\n", strings.Join(zh, "  "), strings.Join(en, "  "))
-		writeText(b, "    ", zhText(ir.Definition{I18n: i18n}, prefix+"/"+name+"/description"), field.Description)
+		fmt.Fprintf(b, "    %s\n", textFor(lang, strings.Join(zh, "  "), strings.Join(en, "  ")))
+		writeText(b, "    ", zhText(ir.Definition{I18n: i18n}, prefix+"/"+name+"/description"), field.Description, lang)
 	}
 }
 
-func writeBranches(b *strings.Builder, schema map[string]any, i18n map[string]map[string]string) {
+func writeBranches(b *strings.Builder, schema map[string]any, i18n map[string]map[string]string, lang string) {
 	props, _ := schema["properties"].(map[string]any)
-	b.WriteString("路由\n\n")
-	b.WriteString("每条路由要写这些字段。\nEach route has these fields.\n")
-	writeRouteField(b, "target", true, "string", "目标节点名。", "Target node name.")
-	writeRouteField(b, "payload", false, "", "省略或为空时沿用源节点的输出。", "Omitted or empty inherits the source output.")
-	writeRouteField(b, "as", false, "string", "这条路由结果的名字。", "Name of this route's result.")
-	writeRouteField(b, "await", false, "array", "要先完成的那些名字。", "Names that must finish first.")
-	b.WriteString("\n分支\n\n")
-	b.WriteString("每条分支是一组路由。\nEach branch is a list of routes.\n")
+	b.WriteString(textFor(lang, "路由\n\n", "Routes\n\n"))
+	b.WriteString(textFor(lang, "每条路由要写这些字段。\n", "Each route has these fields.\n"))
+	writeRouteField(b, "target", true, "string", "目标节点名。", "Target node name.", lang)
+	writeRouteField(b, "payload", false, "", "省略或为空时沿用源节点的输出。", "Omitted or empty inherits the source output.", lang)
+	writeRouteField(b, "as", false, "string", "这条路由结果的名字。", "Name of this route's result.", lang)
+	writeRouteField(b, "await", false, "array", "要先完成的那些名字。", "Names that must finish first.", lang)
+	b.WriteString(textFor(lang, "\n分支\n\n", "\nBranches\n\n"))
+	b.WriteString(textFor(lang, "每条分支是一组路由。\n", "Each branch is a list of routes.\n"))
 	for _, name := range sortedKeys(props) {
 		prop, _ := props[name].(map[string]any)
 		b.WriteByte('\n')
@@ -255,11 +258,11 @@ func writeBranches(b *strings.Builder, schema map[string]any, i18n map[string]ma
 		b.WriteString(name)
 		b.WriteByte('\n')
 		desc, _ := prop["description"].(string)
-		writeText(b, "    ", zhText(ir.Definition{I18n: i18n}, "/branchesSchema/properties/"+name+"/description"), desc)
+		writeText(b, "    ", zhText(ir.Definition{I18n: i18n}, "/branchesSchema/properties/"+name+"/description"), desc, lang)
 	}
 }
 
-func writeRouteField(b *strings.Builder, name string, required bool, typ, meaningZh, meaningEn string) {
+func writeRouteField(b *strings.Builder, name string, required bool, typ, meaningZh, meaningEn, lang string) {
 	b.WriteString("  ")
 	b.WriteString(name)
 	b.WriteByte('\n')
@@ -277,11 +280,11 @@ func writeRouteField(b *strings.Builder, name string, required bool, typ, meanin
 	if typ == "array" {
 		zh, en = append(zh, "元素类型 string"), append(en, "Element type string")
 	}
-	fmt.Fprintf(b, "    %s\n    %s\n", strings.Join(zh, "  "), strings.Join(en, "  "))
-	writeText(b, "    ", meaningZh, meaningEn)
+	fmt.Fprintf(b, "    %s\n", textFor(lang, strings.Join(zh, "  "), strings.Join(en, "  ")))
+	writeText(b, "    ", meaningZh, meaningEn, lang)
 }
 
-func writeFieldLines(b *strings.Builder, indent string, required bool, prop map[string]any, i18n map[string]map[string]string, path string) {
+func writeFieldLines(b *strings.Builder, indent string, required bool, prop map[string]any, i18n map[string]map[string]string, path, lang string) {
 	var zh, en []string
 	if required {
 		zh, en = append(zh, "必填"), append(en, "Required")
@@ -314,25 +317,30 @@ func writeFieldLines(b *strings.Builder, indent string, required bool, prop map[
 		zh = append(zh, "没写时是 "+jsonValue(value))
 		en = append(en, "When omitted, "+jsonValue(value))
 	}
-	fmt.Fprintf(b, "%s%s\n%s%s\n", indent, strings.Join(zh, "  "), indent, strings.Join(en, "  "))
+	fmt.Fprintf(b, "%s%s\n", indent, textFor(lang, strings.Join(zh, "  "), strings.Join(en, "  ")))
 	if extra, ok := prop["additionalProperties"].(map[string]any); ok {
 		valueZh, valueEn := valuePhrase(extra)
-		fmt.Fprintf(b, "%s可以增加键，值是 %s。\n%sExtra keys are allowed. Each value is %s.\n", indent, valueZh, indent, valueEn)
+		fmt.Fprintf(b, "%s%s\n", indent, textFor(lang, "可以增加键，值是 "+valueZh+"。", "Extra keys are allowed. Each value is "+valueEn+"."))
 	}
 	desc, _ := prop["description"].(string)
-	writeText(b, indent, zhText(ir.Definition{I18n: i18n}, path), desc)
+	writeText(b, indent, zhText(ir.Definition{I18n: i18n}, path), desc, lang)
 }
 
-func writeText(b *strings.Builder, indent, zh, en string) {
-	zh, en = separateLanguages(zh, en)
-	if zh != "" && zh == en {
-		en = ""
+func writeText(b *strings.Builder, indent, zh, en, lang string) {
+	writeLines(b, indent, textFor(lang, strings.TrimSpace(zh), strings.TrimSpace(en)))
+}
+
+func textFor(lang, zh, en string) string {
+	if lang == "zh" {
+		if zh != "" {
+			return zh
+		}
+		return en
 	}
-	writeLines(b, indent, zh)
-	if zh != "" && en != "" && (strings.Contains(zh, "\n") || strings.Contains(en, "\n")) {
-		b.WriteByte('\n')
+	if en != "" {
+		return en
 	}
-	writeLines(b, indent, en)
+	return zh
 }
 
 func writeLines(b *strings.Builder, indent, text string) {
@@ -342,80 +350,6 @@ func writeLines(b *strings.Builder, indent, text string) {
 	for _, line := range strings.Split(text, "\n") {
 		fmt.Fprintf(b, "%s%s\n", indent, line)
 	}
-}
-
-func separateLanguages(zh, en string) (string, string) {
-	zhParts := append(languageParts(zh, true), languageParts(en, true)...)
-	enParts := append(languageParts(en, false), languageParts(zh, false)...)
-	return joinParts(sinkCloser(uniqueParts(zhParts), "可配合")), joinParts(sinkCloser(uniqueParts(enParts), "Can be used with"))
-}
-
-func languageParts(text string, wantZh bool) []string {
-	var parts []string
-	for _, para := range strings.Split(text, "\n\n") {
-		para = strings.TrimSpace(para)
-		if para == "" {
-			continue
-		}
-		var cur, known bool
-		var buf []string
-		flush := func() {
-			if len(buf) == 0 {
-				return
-			}
-			if cur == wantZh {
-				parts = append(parts, strings.Join(buf, "\n"))
-			}
-			buf = nil
-		}
-		for _, line := range strings.Split(para, "\n") {
-			line = strings.TrimSpace(line)
-			if line == "" {
-				continue
-			}
-			zhLine := hasHan(line)
-			if !known {
-				cur = zhLine
-				known = true
-			}
-			if zhLine != cur {
-				flush()
-				cur = zhLine
-			}
-			buf = append(buf, line)
-		}
-		flush()
-	}
-	return parts
-}
-
-func uniqueParts(parts []string) []string {
-	seen := map[string]bool{}
-	var out []string
-	for _, part := range parts {
-		if seen[part] {
-			continue
-		}
-		seen[part] = true
-		out = append(out, part)
-	}
-	return out
-}
-
-func sinkCloser(parts []string, prefix string) []string {
-	var body, closers []string
-	for _, part := range parts {
-		if !strings.Contains(part, "\n") && strings.HasPrefix(part, prefix) {
-			closers = append(closers, part)
-		} else {
-			body = append(body, part)
-		}
-	}
-	return append(body, closers...)
-}
-
-func joinParts(parts []string) string {
-	return strings.Join(parts, "\n\n")
 }
 
 func hasHan(text string) bool {

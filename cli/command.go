@@ -10,8 +10,21 @@ import (
 )
 
 func Main(args []string, stdout, stderr io.Writer) int {
+	helpAsked, builtinCmd := langTarget(args)
+	language := "en"
+	if helpAsked || builtinCmd {
+		var err error
+		language, args, err = splitLang(args)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+	} else if hasLang(args) {
+		fmt.Fprintln(stderr, "unknown argument --lang")
+		return 1
+	}
 	if command, ok := helpCommand(args); ok {
-		fmt.Fprint(stdout, helpText(command))
+		fmt.Fprint(stdout, helpText(command, language))
 		return 0
 	}
 	if versionCommand(args) {
@@ -25,7 +38,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "       sillo update")
 		return 1
 	}
-	err := dispatchCommand(args, stdout, stderr)
+	err := dispatchCommand(args, language, stdout, stderr)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
@@ -56,7 +69,56 @@ func versionCommand(args []string) bool {
 	return len(args) == 1 && (args[0] == "-v" || args[0] == "--version")
 }
 
-func dispatchCommand(args []string, stdout, stderr io.Writer) error {
+func langTarget(args []string) (bool, bool) {
+	helpAsked := false
+	var command string
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--lang":
+			i++
+		case "-h", "--help":
+			helpAsked = true
+		default:
+			if command == "" && len(args[i]) > 0 && args[i][0] != '-' {
+				command = args[i]
+			}
+		}
+	}
+	return helpAsked, command == "builtins"
+}
+
+func hasLang(args []string) bool {
+	for _, arg := range args {
+		if arg == "--lang" {
+			return true
+		}
+	}
+	return false
+}
+
+func splitLang(args []string) (string, []string, error) {
+	language := "en"
+	rest := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		if args[i] != "--lang" {
+			rest = append(rest, args[i])
+			continue
+		}
+		if i+1 >= len(args) {
+			return "", nil, fmt.Errorf("missing value for --lang")
+		}
+		i++
+		switch args[i] {
+		case "zh", "en":
+			language = args[i]
+		default:
+			return "", nil, fmt.Errorf("invalid language %q", args[i])
+		}
+	}
+	return language, rest, nil
+}
+
+func dispatchCommand(args []string, language string, stdout, stderr io.Writer) error {
 	command := args[0]
 	rest := args[1:]
 	switch command {
@@ -73,7 +135,7 @@ func dispatchCommand(args []string, stdout, stderr io.Writer) error {
 	case "draw":
 		return executeDraw(rest, stdout, stderr)
 	case "builtins":
-		return executeBuiltins(rest, stdout)
+		return executeBuiltins(rest, language, stdout)
 	case "catalog":
 		return executeCatalog(rest, stdout)
 	case "update":
